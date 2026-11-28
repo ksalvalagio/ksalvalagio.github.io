@@ -934,7 +934,8 @@ function vInicio(){
       <div><h3>Retornos de vendas para hoje</h3>${followups.length?`<div class="list">${followups.map(l=>`<div class="li"><div class="when ${l.proxData<hojeISO()?"neg":""}">${fmtData(l.proxData).slice(0,5)}</div><div class="what"><div><b>${esc(l.nome)}</b></div><div class="muted small">${esc(l.proxPasso||LEAD_ETAPAS[l.etapa]?.nome||"")}</div></div><button class="btn sm" onclick="abrirLead('${l.id}')">Abrir</button></div>`).join("")}</div>`:`<p class="muted small" style="margin:6px 0 0">Nenhum retorno pendente.</p>`}</div>
       <div><h3>Onboarding em andamento</h3>${pend.length?`<div class="list">${pend.map(({c,falta})=>`<div class="li"><div class="what"><div><b>${esc(c.nome)}</b> <span class="muted small">${checklistDe(c).length-falta.length}/${checklistDe(c).length}</span></div><div class="muted small">Próximo passo: ${esc(falta[0]?.[1]||"tudo pronto, mova para a Fase 1")}</div></div><button class="btn sm" onclick="abrirCliente('${c.id}')">Abrir</button></div>`).join("")}</div>`:`<p class="muted small" style="margin:6px 0 0">Ninguém em onboarding agora.</p>`}</div>
     </section>
-  </div>`;
+  </div>
+  ${typeof marketingHtml==="function"?marketingHtml():""}`;
 }
 
 /* ============ KANBAN genérico ============ */
@@ -1741,6 +1742,11 @@ function vAjustes(){
     ${inp("linkDrive","Pasta de clientes no Drive",c.linkDrive,"https://drive.google.com/…","url",true)}
     ${inp("linkAutentique","Autentique",c.linkAutentique,"","url",true)}</div>
     <div class="row" style="margin-top:10px">${[["linkDrive","Drive"],["linkAutentique","Autentique"],["linkDiagnostico","Diagnóstico"]].filter(([k])=>c[k]).map(([k,n])=>`<a class="btn sm" href="${esc(c[k])}" target="_blank" rel="noopener">${n}</a>`).join("")}</div></fieldset>
+  <fieldset class="panel"><legend>Área da cliente: sistema financeiro</legend>
+    <p class="small muted" style="margin:0 0 8px">O botão "Abrir o sistema financeiro" da área da cliente usa estes links: no Android abre o app pela Play Store, no iPhone pela App Store e no computador abre a versão web. Se a ficha da cliente tiver um link próprio em "Painel financeiro / plataforma", ele vale no lugar do link web.</p><div class="form">
+    ${inp("linkSistemaWeb","Versão web (navegador)",c.linkSistemaWeb,"https://…","url",true)}
+    ${inp("linkSistemaAndroid","App para Android (link da Play Store)",c.linkSistemaAndroid,"https://play.google.com/…","url",true)}
+    ${inp("linkSistemaIOS","App para iPhone (link da App Store)",c.linkSistemaIOS,"https://apps.apple.com/…","url",true)}</div></fieldset>
   <fieldset class="panel"><legend>Links de indicação</legend>
     <p class="small muted" style="margin:0 0 8px">Cada pessoa que indica ganha uma palavra neutra (o link fica ksalvalagio.com.br/palavra, sem nome). Escreva uma por linha no formato <b>palavra = Nome</b>. Essa lista fica só aqui no painel; quando a lead chegar por esse link, ela já vem marcada como "Indicada por" essa pessoa. Para o link funcionar, peça ao Claude para criar a página da palavra no site.</p>
     <textarea id="cf_indicacoes" style="min-height:110px" placeholder="organizar = Larissa">${esc(c.indicacoes||"")}</textarea>
@@ -1764,7 +1770,7 @@ pos.ajustes=()=>{
   document.getElementById("cf_reset3").addEventListener("click",()=>{document.getElementById("cf_msgLembrete").value=MSG_LEMBRETE});
   document.getElementById("cf_reset2").addEventListener("click",()=>{document.getElementById("cf_msgCobranca").value=MSG_COBRANCA});
   document.getElementById("fCf").addEventListener("submit",async e=>{e.preventDefault();
-    const k=["diaPag","forma","linkDiagnostico","linkDrive","linkNotion","linkAutentique","msg","ctPix","msgCobranca","msgLembrete","indicacoes"];
+    const k=["diaPag","forma","linkDiagnostico","linkDrive","linkNotion","linkAutentique","msg","ctPix","msgCobranca","msgLembrete","indicacoes","linkSistemaWeb","linkSistemaAndroid","linkSistemaIOS"];
     const dados={};k.forEach(x=>dados[x]=val("cf_"+x));["v1","v2","v3","pj1","pj2","pj3","cb1","cb2","cb3","custoAcesso","aliquota","duracao"].forEach(x=>dados[x]=num(val("cf_"+x)));
     S.cfg={...S.cfg,...dados};const ok=await salvar("config","geral",dados);document.getElementById("cf_msgok").textContent=ok?"Ajustes salvos.":"";if(ok)toast("Ajustes salvos")});
 };
@@ -1774,6 +1780,37 @@ try{const t=localStorage.getItem("kagio-tab");if(t&&["inicio","vendas","clientes
 render();
 iniciarDb();
 iniciarAgenda();
+</script>
+
+<script>
+/* Card "Marketing da semana": lê a planilha "Marketing - resumo da semana (escritório)",
+   que o chat de marketing atualiza junto com o calendário. */
+const MKT_PLANILHA="1jmACcf-tDtdtHbkyBXdMWsiWYT1jTwc0jeUjZ4cJ3n8";
+const MKT_CALENDARIO="https://claude.ai/artifact/5DgDiUvpwfjS4uqS8QLnod";
+S.mkt={state:"idle",v:[],em:0};
+async function carregarMkt(){
+  if(!mcp||S.mkt.state==="loading")return;
+  S.mkt.state="loading";
+  try{const r=await mcp.callTool("Google Sheets","get_values",{spreadsheetId:MKT_PLANILHA,range:"A1:E30"});
+    S.mkt={state:"ok",v:r.payload?.values||[],em:Date.now()}}
+  catch(e){console.error(e);S.mkt={state:"err",v:S.mkt.v||[],em:Date.now()}}
+  if(S.tab==="inicio"&&!document.getElementById("dlg").open)render();
+}
+function marketingHtml(){
+  if(mcp&&(S.mkt.state==="idle"||(S.mkt.state!=="loading"&&Date.now()-S.mkt.em>1800000)))setTimeout(carregarMkt,0);
+  const v=S.mkt.v||[];const campo=k=>(v.find(r=>String(r[0]||"").trim().toLowerCase()===k)||[])[1]||"";
+  const ini=v.findIndex(r=>String(r[0]||"").trim().toLowerCase()==="data");
+  const itens=ini>=0?v.slice(ini+1).filter(r=>String(r[3]||"").trim()):[];
+  const chip=st=>{const t=String(st||"");const c=/pronto|gravado|feito|postado|agendado/i.test(t)?"ok":/depende|falta|atrasad/i.test(t)?"warn":"";return t?`<span class="chip ${c}">${esc(t)}</span>`:""};
+  let corpo;
+  if(!mcp)corpo=`<p class="small muted" style="margin:0">O resumo aparece aqui quando a ponte com o Google estiver configurada.</p>`;
+  else if(!v.length)corpo=`<p class="small muted" style="margin:0">${S.mkt.state==="err"?"Não consegui ler o resumo do marketing agora.":"Buscando o resumo da semana…"}</p>`;
+  else corpo=`${campo("resumo")?`<p style="margin:0 0 8px">${esc(campo("resumo"))}</p>`:""}
+    ${itens.length?`<div class="list">${itens.map(r=>`<div class="li"><div class="when">${esc(r[0]||"")}<div class="muted small" style="font-weight:500">${esc(r[1]||"")}</div></div><div class="what"><div><b>${esc(r[3]||"")}</b></div><div class="chips" style="margin-top:3px"><span class="chip">${esc(r[2]||"")}</span>${chip(r[4])}</div></div></div>`).join("")}</div>`:""}
+    ${campo("pendência sua")?`<div class="banner small" style="margin-top:10px"><b>Depende de você:</b> ${esc(campo("pendência sua"))}</div>`:""}
+    ${campo("atualizado em")?`<p class="small muted" style="margin:8px 0 0">Atualizado pelo chat de marketing em ${esc(campo("atualizado em"))}.</p>`:""}`;
+  return `<section class="panel"><div class="headrow" style="margin-bottom:8px"><h3>Marketing da semana</h3><a class="btn sm" href="${MKT_CALENDARIO}" target="_blank" rel="noopener">Calendário completo ↗</a></div>${corpo}</section>`;
+}
 </script>
 
 </body></html>

@@ -91,6 +91,62 @@ const downloadsApi = {
   },
 };
 
+/* ---------------- área da cliente ----------------
+   Para cada cliente com e-mail, o escritório mantém um RESUMO em portal/{e-mail}.
+   É só isso que a cliente consegue ler: nome, fase, próxima reunião, combinados e as pastas.
+   Valores, anotações, financeiro e comercial nunca vão para lá. */
+const NOME_FASE = { onboarding: "Começando", fase1: "Fase 1 · Construção", fase2: "Fase 2 · Implementação", fase3: "Fase 3 · Acompanhamento", pausado: "Em pausa", concluido: "Ciclo concluído" };
+const TOTAL_FASE = { fase1: 6, fase2: 4 };
+const SEM_ACESSO = ["desistente", "encerrado"];
+const hoje = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+// reuniões já feitas no total, somando as fases (Fase 1 tem 6, Fase 2 tem 4)
+function reunioesFeitas(c) {
+  const r = (c.reuniao || 1) - 1;
+  return c.etapa === "fase1" ? r : c.etapa === "fase2" ? 6 + r : c.etapa === "fase3" ? 10 + r : ["pausado", "concluido"].includes(c.etapa) ? null : 0;
+}
+let CFG = {};
+const linkOk = (u) => /^https:\/\//.test(String(u || "")) ? String(u) : "";
+function resumoDaCliente(c) {
+  const prox = c.proxReuniao?.quando && c.proxReuniao.quando >= hoje() ? { quando: c.proxReuniao.quando, hora: c.proxReuniao.hora || "", link: c.proxReuniao.link || "" } : null;
+  const sub = c.drive?.sub || {};
+  return {
+    ativo: !SEM_ACESSO.includes(c.etapa),
+    nome: String(c.nome || "").trim(),
+    etapa: c.etapa || "onboarding",
+    fase: NOME_FASE[c.etapa] || "",
+    reuniao: ["fase1", "fase2", "fase3"].includes(c.etapa) ? (c.reuniao || 1) : null,
+    total: TOTAL_FASE[c.etapa] || null,
+    prox,
+    jornada: { inicio: c.inicio || "", feitas: reunioesFeitas(c) },
+    pastas: { planos: sub.planos || "", planilhas: sub.planilhas || "", documentos: sub.documentos || "", contrato: sub.contrato || "" },
+    sistema: { web: linkOk(c.links?.painel) || linkOk(CFG.linkSistemaWeb), android: linkOk(CFG.linkSistemaAndroid), ios: linkOk(CFG.linkSistemaIOS) },
+  };
+}
+const ultimoResumo = new Map();
+let ultimosClientes = [];
+function sincronizarPortal() {
+    ultimosClientes.forEach(async (d) => {
+      const c = d.data();
+      const email = String(c.email || "").trim().toLowerCase();
+      if (!/^[^\s@\/]+@[^\s@\/]+\.[^\s@\/]+$/.test(email)) return;
+      const r = resumoDaCliente(c);
+      const j = JSON.stringify(r);
+      if (ultimoResumo.get(email) === j) return;
+      try {
+        const ref = doc(fs, "portal", email);
+        const atual = await getDoc(ref);
+        const { atualizadoEm, ...semData } = atual.exists() ? atual.data() : {};
+        if (atual.exists() && JSON.stringify(semData) === j) { ultimoResumo.set(email, j); return; }
+        await setDoc(ref, { ...r, atualizadoEm: new Date().toISOString() });
+        ultimoResumo.set(email, j);
+      } catch (e) { console.error("portal", email, e); }
+    });
+}
+usuario.then(() => {
+  onSnapshot(doc(fs, "config", "geral"), (s) => { CFG = s.exists() ? s.data() : {}; sincronizarPortal(); }, (e) => console.error("portal cfg", e));
+  onSnapshot(collection(fs, "clientes"), (q) => { ultimosClientes = q.docs; sincronizarPortal(); }, (e) => console.error("portal", e));
+});
+
 // Sem a ponte configurada, o painel mostra Agenda/Drive/planilha como "desligados" em vez de dar erro.
 const APIS = { db: dbApi, mcp: PONTE_URL ? mcpApi : null, downloads: downloadsApi };
 usuario.then(() => window.__ponteOk((nome) => APIS[nome] || null));

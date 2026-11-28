@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#111827">
+<title>Área da cliente · Kagio Mentoria Financeira</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800;900&display=swap">
+<style>
+:root{--navy:#111827;--cream:#F2EFEA;--card:#FBFAF7;--gold:#B08D57;--gold-deep:#7E6034;--line:#E2DCD1;--muted:#6B6F78;--ok:#2E7D4F;--warn:#A85C32;--wa:#25D366}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--cream);color:var(--navy);font:15px/1.55 Figtree,system-ui,sans-serif}
+[hidden]{display:none!important}
+a{color:inherit}
+.marca b{font-weight:900;letter-spacing:3px;font-size:16px}
+.marca small{display:block;font-size:9.5px;letter-spacing:2.4px;text-transform:uppercase;color:var(--gold)}
+.btn{display:inline-flex;justify-content:center;align-items:center;gap:8px;width:100%;padding:13px 18px;border-radius:999px;border:0;background:var(--navy);color:var(--cream);font:700 15px Figtree,sans-serif;text-decoration:none;cursor:pointer}
+.btn[disabled]{opacity:.55;cursor:default}
+.btn.gold{background:var(--gold);color:var(--navy)}.btn.wa{background:var(--wa);color:#0B2E17}.btn.sm{width:auto;padding:9px 16px;font-size:14px}
+.btn:focus-visible,.atalho:focus-visible,.arq:focus-visible,.menu button:focus-visible,.abas button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+input{width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:12px;font:16px Figtree,sans-serif;background:#fff;margin-bottom:12px;color:var(--navy)}
+/* entrada */
+#entrada{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px 16px;background:var(--navy)}
+.caixa{width:100%;max-width:400px;background:var(--card);border-radius:20px;padding:30px 24px;text-align:center}
+.caixa h1{font-size:22px;margin:20px 0 6px}.caixa p{color:var(--muted);font-size:14px;margin:0 0 18px}
+.msg{border-radius:12px;padding:12px 14px;font-size:14px;text-align:left;margin-top:14px}
+.msg.ok{background:#E8F3EC;color:#1E5A37}.msg.erro{background:#F8E7DF;color:#7A3518}
+.caixa .voltar{display:inline-block;margin-top:22px;font-size:13px;color:var(--gold-deep)}
+/* app */
+#app{min-height:100vh;min-height:100dvh;padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+.topo{background:var(--navy);color:var(--cream);padding:16px 18px 22px}
+.topo .linha{display:flex;justify-content:space-between;align-items:center;max-width:640px;margin:0 auto}
+.topo .in{max-width:640px;margin:0 auto}
+.topo .sair{background:none;border:1px solid rgba(242,239,234,.35);color:var(--cream);border-radius:999px;padding:5px 12px;font:600 12px Figtree,sans-serif;cursor:pointer}
+.topo h1{font-size:24px;margin:18px 0 2px;font-weight:800}
+.topo p{margin:0;color:#C9C3B8;font-size:14px}
+.fase{margin-top:14px;background:rgba(242,239,234,.08);border-radius:14px;padding:12px 14px}
+.fase .t{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold)}
+.barra{height:8px;background:rgba(242,239,234,.15);border-radius:99px;margin-top:8px;overflow:hidden}.barra i{display:block;height:100%;background:var(--gold)}
+main{padding:16px;max-width:640px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.card h2{margin:0 0 10px;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--gold-deep)}
+.vazio{color:var(--muted);font-size:14px;margin:0}
+.prox{display:flex;gap:14px;align-items:center}
+.data{background:var(--navy);color:var(--cream);border-radius:12px;padding:8px 12px;text-align:center;min-width:64px}
+.data b{display:block;font-size:24px;line-height:1}.data span{font-size:11px;text-transform:uppercase;letter-spacing:1px}
+.combinados{margin:0;padding-left:20px;font-size:14px}.combinados li{padding:6px 0;border-top:1px solid var(--line)}.combinados li:first-child{border-top:0}
+.feito{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;color:var(--ok);background:#E8F3EC;border-radius:999px;padding:1px 8px}
+.passos{display:flex;gap:6px;margin:4px 0 12px}
+.passo{flex:1;border-radius:12px;padding:10px 8px;background:#EEE9E1;text-align:center;font-size:12px;color:var(--muted);font-weight:600}
+.passo b{display:block;font-size:13px;color:var(--navy)}
+.passo.feita{background:#E8F3EC;color:#1E5A37}.passo.feita b{color:#1E5A37}
+.passo.agora{background:var(--navy);color:#C9C3B8}.passo.agora b{color:var(--cream)}
+.numeros{display:flex;gap:10px}.numeros div{flex:1;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center;font-size:12px;color:var(--muted)}
+.numeros b{display:block;font-size:22px;color:var(--navy);line-height:1.2}
+.sistema-alt{display:block;text-align:center;font-size:13px;color:var(--gold-deep);margin-top:8px}
+.rodape-card{margin-top:8px;font-size:13px;color:var(--muted)}
+.atalhos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.atalho{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;color:var(--navy);font:700 14px Figtree,sans-serif;text-align:left;cursor:pointer}
+.atalho small{display:block;font-weight:500;color:var(--muted);font-size:12px;margin-top:2px}
+.ico{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-size:10px;font-weight:800;flex:0 0 auto}
+.atalho .ico{width:30px;height:30px;margin-bottom:8px}
+.ico.pdf{background:#F6E3DA;color:#A84A2A}.ico.xls{background:#DFF0E4;color:#1E6B3A}.ico.doc{background:#E3E8F4;color:#2B4A8B}.ico.img{background:#EDE3F4;color:#5B2B8B}
+.duas{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.abas{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;scrollbar-width:none}
+.abas button{padding:8px 13px;border-radius:999px;background:#E6E0D6;border:0;font:600 13px Figtree,sans-serif;white-space:nowrap;color:var(--navy);cursor:pointer}
+.abas button[aria-pressed="true"]{background:var(--navy);color:var(--cream)}
+.arq{display:flex;gap:12px;align-items:center;width:100%;padding:10px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left;font:inherit;color:var(--navy);cursor:pointer}
+.arq:first-child{border-top:0}
+.arq b{display:block;font-weight:700;word-break:break-word}.arq small{display:block;color:var(--muted);font-size:12px}
+.arq .seta{margin-left:auto;color:var(--gold-deep);font-weight:700;font-size:13px;white-space:nowrap}
+.menu{position:fixed;left:0;right:0;bottom:0;display:flex;border-top:1px solid var(--line);background:var(--card);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+.menu button,.menu a{flex:1;text-align:center;padding:9px 0 11px;font:600 12px Figtree,sans-serif;color:var(--muted);background:none;border:0;text-decoration:none;cursor:pointer}
+.menu b{display:block;font-size:18px;line-height:1.25}
+.menu [aria-current="page"]{color:var(--navy)}.menu [aria-current="page"] b{color:var(--gold-deep)}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--navy);color:var(--cream);padding:10px 16px;border-radius:999px;font-size:14px;z-index:9;max-width:90vw;text-align:center}
+</style>
+</head>
+<body>
+
+<!-- Entrada -->
+<section id="entrada">
+  <div class="caixa">
+    <div class="marca"><b>KAGIO</b><small>Mentoria Financeira</small></div>
+    <h1>Área da cliente</h1>
+    <p id="entrada-texto">Digite o e-mail que você usou no contrato. Vamos te mandar um link para entrar, sem senha.</p>
+    <form id="form-email">
+      <input type="email" id="email" autocomplete="email" inputmode="email" placeholder="seuemail@exemplo.com" required aria-label="Seu e-mail">
+      <button class="btn" id="btn-link" type="submit">Receber link de acesso</button>
+    </form>
+    <div id="entrada-msg" role="status"></div>
+    <a class="voltar" href="/">← Voltar para o site</a>
+  </div>
+</section>
+
+<!-- Área -->
+<div id="app" hidden>
+  <header class="topo">
+    <div class="linha"><div class="marca"><b>KAGIO</b><small>Mentoria Financeira</small></div><button class="sair" id="btn-sair" type="button">Sair</button></div>
+    <div class="in" id="topo-conteudo"></div>
+  </header>
+  <main id="tela"></main>
+  <nav class="menu" aria-label="Menu">
+    <button type="button" data-ir="inicio" aria-current="page"><b>⌂</b>Início</button>
+    <button type="button" data-ir="arquivos"><b>▤</b>Meus arquivos</button>
+    <a id="menu-wa" target="_blank" rel="noopener"><b>✆</b>Falar comigo</a>
+  </nav>
+</div>
+
+<script type="module">
+import { auth, db, PONTE_URL } from "/assets/kagio-firebase.js";
+import { isSignInWithEmailLink, signInWithEmailLink, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const WHATS = "5566992568559";
+auth.languageCode = "pt";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+const dataBr = (iso) => { if (!iso) return ""; const d = new Date(String(iso).length === 10 ? iso + "T12:00:00" : iso); return d.toLocaleDateString("pt-BR"); };
+function toast(t) { const el = document.createElement("div"); el.className = "toast"; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 3500); }
+function mensagem(tipo, texto) { $("entrada-msg").innerHTML = `<div class="msg ${tipo}">${texto}</div>`; }
+
+/* ---------------- entrada por link no e-mail ---------------- */
+const CHAVE_EMAIL = "kagio-cliente-email";
+const lerEmail = () => { try { return localStorage.getItem(CHAVE_EMAIL) || ""; } catch (e) { return ""; } };
+const guardarEmail = (v) => { try { v ? localStorage.setItem(CHAVE_EMAIL, v) : localStorage.removeItem(CHAVE_EMAIL); } catch (e) {} };
+
+const voltandoDoEmail = isSignInWithEmailLink(auth, location.href);
+if (voltandoDoEmail) {
+  $("entrada-texto").textContent = "Confirme o seu e-mail para entrar.";
+  $("btn-link").textContent = "Entrar";
+  const salvo = lerEmail();
+  if (salvo) entrarComLink(salvo); else $("email").focus();
+}
+async function entrarComLink(email) {
+  try {
+    await signInWithEmailLink(auth, email, location.href);
+    guardarEmail("");
+    history.replaceState(null, "", location.pathname);
+  } catch (e) {
+    console.error(e);
+    mensagem("erro", e.code === "auth/invalid-action-code" || e.code === "auth/expired-action-code"
+      ? "Esse link já foi usado ou expirou. Peça um novo abaixo."
+      : e.code === "auth/invalid-email" ? "Esse e-mail não é o mesmo para o qual mandamos o link." : "Não deu para entrar agora. Tente de novo.");
+    history.replaceState(null, "", location.pathname);
+    $("entrada-texto").textContent = "Digite o e-mail que você usou no contrato. Vamos te mandar um link para entrar, sem senha.";
+    $("btn-link").textContent = "Receber link de acesso";
+  }
+}
+$("form-email").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const email = $("email").value.trim().toLowerCase();
+  if (!email) return;
+  if (isSignInWithEmailLink(auth, location.href)) { entrarComLink(email); return; }
+  $("btn-link").disabled = true;
+  try {
+    // o e-mail sai do script da Kagio (em português e com a marca), não do Firebase
+    const r = await fetch(PONTE_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ server: "Acesso", tool: "enviarLink", input: { email, origem: location.origin } }) });
+    const j = await r.json();
+    if (!j.ok) throw j;
+    guardarEmail(email);
+    mensagem("ok", `✓ Se <b>${esc(email)}</b> estiver cadastrado como cliente, o link de acesso chega em instantes. Abra o e-mail neste mesmo aparelho e toque em <b>Entrar na minha área</b>. Olhe também no spam e em Promoções.`);
+  } catch (err) {
+    console.error(err);
+    mensagem("erro", err.code === "auth/invalid-email" ? "Confira o e-mail digitado." : "Não deu para mandar o link agora. Tente de novo em instantes.");
+  } finally { $("btn-link").disabled = false; }
+});
+$("btn-sair").addEventListener("click", () => signOut(auth));
+
+/* ---------------- área ---------------- */
+let R = null, ARQ = null, telaAtual = "inicio", parteAtual = "planos", pararResumo = null;
+$("menu-wa").href = `https://wa.me/${WHATS}?text=${encodeURIComponent("Oi, Kariny! Tudo bem?")}`;
+
+onAuthStateChanged(auth, (u) => {
+  if (pararResumo) { pararResumo(); pararResumo = null; }
+  R = null; ARQ = null;
+  $("entrada").hidden = !!u; $("app").hidden = !u;
+  if (!u) return;
+  const email = String(u.email || "").toLowerCase();
+  $("topo-conteudo").innerHTML = `<h1>Carregando…</h1>`; $("tela").innerHTML = "";
+  pararResumo = onSnapshot(doc(db, "portal", email), (s) => {
+    if (!s.exists()) return semCadastro(email);
+    R = s.data();
+    if (R.ativo === false) return semCadastro(email, true);
+    desenhar();
+    if (!ARQ) carregarArquivos();
+  }, () => semCadastro(email));
+});
+
+function semCadastro(email, encerrado) {
+  $("topo-conteudo").innerHTML = `<h1>Olá!</h1><p>${encerrado ? "O seu acesso a esta área foi encerrado." : "Ainda não encontramos uma área para " + esc(email) + "."}</p>`;
+  $("tela").innerHTML = `<div class="card"><p class="vazio">${encerrado ? "Se acha que é um engano, fale com a Kariny pelo WhatsApp." : "Se você é cliente, confira se entrou com o mesmo e-mail do contrato, ou fale com a Kariny pelo WhatsApp."}</p></div>`;
+}
+
+document.querySelector(".menu").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-ir]"); if (!b) return;
+  irPara(b.dataset.ir);
+});
+function irPara(t, parte) {
+  telaAtual = t; if (parte) parteAtual = parte;
+  document.querySelectorAll(".menu button").forEach((b) => b.setAttribute("aria-current", b.dataset.ir === t ? "page" : "false"));
+  desenhar(); window.scrollTo(0, 0);
+}
+
+function desenhar() {
+  if (!R) return;
+  const primeiro = String(R.nome || "").split(/\s+/)[0] || "";
+  let topo = `<h1>${telaAtual === "arquivos" ? "Meus arquivos" : "Oi, " + esc(primeiro) + " 👋"}</h1><p>${telaAtual === "arquivos" ? "Tudo o que é seu, num lugar só." : "Que bom te ver por aqui."}</p>`;
+  if (telaAtual === "inicio" && R.fase) {
+    const pct = R.total && R.reuniao ? Math.min(100, Math.round(((R.reuniao - 1) / R.total) * 100)) : null;
+    topo += `<div class="fase"><div class="t">${esc(R.fase)}</div>${R.reuniao ? `<div style="font-weight:700;margin-top:2px">Reunião ${R.reuniao}${R.total ? " de " + R.total : ""}</div>` : ""}${pct !== null ? `<div class="barra"><i style="width:${pct}%"></i></div>` : ""}</div>`;
+  }
+  $("topo-conteudo").innerHTML = topo;
+  $("tela").innerHTML = telaAtual === "arquivos" ? telaArquivos() : telaInicio();
+}
+
+const PARTES = [["planos", "Planos de ação", "pdf"], ["planilhas", "Planilhas", "xls"], ["documentos", "Documentos", "doc"], ["contrato", "Contrato", "doc"]];
+const contagem = (k) => ARQ ? (ARQ[k] || []).length : null;
+const txtQtd = (n) => n === null ? "…" : n === 0 ? "nenhum ainda" : n === 1 ? "1 arquivo" : n + " arquivos";
+
+function telaInicio() {
+  let h = "";
+  // próxima reunião
+  h += `<div class="card"><h2>Próxima reunião</h2>`;
+  if (R.prox?.quando) {
+    const d = new Date(R.prox.quando + "T12:00:00");
+    const sem = d.toLocaleDateString("pt-BR", { weekday: "long" });
+    h += `<div class="prox"><div class="data"><b>${d.getDate()}</b><span>${MESES[d.getMonth()]}</span></div><div><b>${esc(sem.charAt(0).toUpperCase() + sem.slice(1))}${R.prox.hora ? ", " + esc(R.prox.hora) : ""}</b></div></div>`;
+    if (/^https:\/\//.test(R.prox.link || "")) h += `<div style="margin-top:12px"><a class="btn sm" href="${esc(R.prox.link)}" target="_blank" rel="noopener">Entrar na reunião</a></div>`;
+  } else h += `<p class="vazio">Ainda não tem reunião marcada. Assim que for agendada, ela aparece aqui.</p>`;
+  h += `</div>`;
+  // jornada
+  h += jornadaHtml();
+  // atalhos
+  h += `<div class="card"><h2>Meus arquivos</h2><div class="atalhos">${PARTES.map(([k, n, ic]) => `<button type="button" class="atalho" data-parte="${k}"><div class="ico ${ic}">${ic.toUpperCase()}</div>${n}<small>${k === "contrato" && contagem(k) ? "assinado" : txtQtd(contagem(k))}</small></button>`).join("")}</div></div>`;
+  // botões
+  const sis = botaoSistema();
+  h += `<div class="${sis ? "duas" : ""}" style="align-items:start">${sis}<a class="btn wa sm" style="width:100%" href="${$("menu-wa").href}" target="_blank" rel="noopener">Falar com a Kariny</a></div>`;
+  return h;
+}
+
+function jornadaHtml() {
+  const ordem = ["fase1", "fase2", "fase3"];
+  const i = ordem.indexOf(R.etapa);
+  const nomes = [["Fase 1", "Construção"], ["Fase 2", "Implementação"], ["Fase 3", "Acompanhamento"]];
+  let h = `<div class="card"><h2>Sua jornada</h2><div class="passos">${nomes.map(([f, n], k) => {
+    const cls = R.etapa === "concluido" || (i >= 0 && k < i) ? "feita" : k === i ? "agora" : "";
+    return `<div class="passo ${cls}"><b>${f}</b>${cls === "feita" ? "✓ " : ""}${n}</div>`;
+  }).join("")}</div>`;
+  const nums = [];
+  if (R.jornada?.feitas !== null && R.jornada?.feitas !== undefined) nums.push([R.jornada.feitas, R.jornada.feitas === 1 ? "reunião feita" : "reuniões feitas"]);
+  if (R.jornada?.inicio) {
+    const ini = new Date(R.jornada.inicio + "T12:00:00"), hj = new Date();
+    const meses = Math.max(0, (hj.getFullYear() - ini.getFullYear()) * 12 + hj.getMonth() - ini.getMonth());
+    nums.push(ini > hj ? [MESES[ini.getMonth()] + "/" + String(ini.getFullYear()).slice(2), "começa em"] : [meses, meses === 1 ? "mês de jornada" : "meses de jornada"]);
+  }
+  if (nums.length) h += `<div class="numeros">${nums.map(([n, t]) => `<div><b>${esc(n)}</b>${esc(t)}</div>`).join("")}</div>`;
+  if (R.etapa === "onboarding") h += `<div class="rodape-card">Estamos preparando tudo para a sua primeira reunião.</div>`;
+  return h + `</div>`;
+}
+
+// No celular, o botão abre a loja do app (que abre o app se já estiver instalado); no computador, a versão web.
+function botaoSistema() {
+  const s = R.sistema || {};
+  const ua = navigator.userAgent || "";
+  const app = /android/i.test(ua) ? s.android : /iphone|ipad|ipod/i.test(ua) ? s.ios : "";
+  const principal = app || s.web;
+  if (!principal) return "";
+  let h = `<a class="btn gold sm" style="width:100%" href="${esc(principal)}" target="_blank" rel="noopener">${app ? "Abrir o app do sistema financeiro" : "Abrir o sistema financeiro"}</a>`;
+  if (app && s.web) h += `<a class="sistema-alt" href="${esc(s.web)}" target="_blank" rel="noopener">ou usar pelo navegador</a>`;
+  return `<div>${h}</div>`;
+}
+
+function iconeDe(f) {
+  const t = f.tipo || "";
+  if (/pdf/.test(t)) return "pdf";
+  if (/sheet|excel|spreadsheet|csv/.test(t)) return "xls";
+  if (/image/.test(t)) return "img";
+  return "doc";
+}
+function telaArquivos() {
+  let h = `<div class="abas" role="group" aria-label="Partes">${PARTES.map(([k, n]) => `<button type="button" data-aba="${k}" aria-pressed="${k === parteAtual}">${n}</button>`).join("")}</div>`;
+  h += `<div class="card">`;
+  if (!ARQ) h += `<p class="vazio">Buscando seus arquivos…</p>`;
+  else if (ARQ.erro) h += `<p class="vazio">${esc(ARQ.erro)}</p>`;
+  else {
+    const lista = ARQ[parteAtual] || [];
+    h += lista.length ? lista.map((f) => `<button type="button" class="arq" data-abrir="${esc(f.id)}"><div class="ico ${iconeDe(f)}">${iconeDe(f).toUpperCase()}</div><div><b>${esc(f.nome.replace(/\.(pdf|xlsx?|docx?)$/i, ""))}</b><small>${esc(dataBr(f.criado))}</small></div><span class="seta">Abrir ›</span></button>`).join("")
+      : `<p class="vazio">Ainda não tem nada aqui. Quando a Kariny salvar, aparece nesta lista.</p>`;
+  }
+  return h + `</div>`;
+}
+
+$("tela").addEventListener("click", (e) => {
+  const at = e.target.closest("[data-parte]"); if (at) { irPara("arquivos", at.dataset.parte); return; }
+  const ab = e.target.closest("[data-aba]"); if (ab) { parteAtual = ab.dataset.aba; desenhar(); return; }
+  const ar = e.target.closest("[data-abrir]"); if (ar) abrir(ar.dataset.abrir, ar);
+});
+
+async function ponte(tool, input) {
+  const token = await auth.currentUser.getIdToken();
+  const r = await fetch(PONTE_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ token, server: "Portal", tool, input }) });
+  const j = await r.json();
+  if (!j.ok) throw j;
+  return j.payload;
+}
+async function carregarArquivos() {
+  try { ARQ = await ponte("arquivos", {}); }
+  catch (e) { console.error(e); ARQ = { erro: "Não deu para buscar os arquivos agora. Tente de novo mais tarde." }; }
+  desenhar();
+}
+async function abrir(id, botao) {
+  // abre a aba já no clique (senão o celular bloqueia); o arquivo entra nela quando chegar
+  const janela = window.open("", "_blank");
+  const seta = botao.querySelector(".seta"); const antes = seta.textContent; seta.textContent = "Abrindo…"; botao.disabled = true;
+  try {
+    const f = await ponte("abrir", { fileId: id });
+    const bytes = Uint8Array.from(atob(f.base64), (c) => c.charCodeAt(0));
+    const url = URL.createObjectURL(new Blob([bytes], { type: f.tipo }));
+    if (/pdf|image/.test(f.tipo) && janela) { janela.location.href = url; }
+    else {
+      if (janela) janela.close();
+      const a = document.createElement("a"); a.href = url; a.download = f.nome; document.body.appendChild(a); a.click(); a.remove();
+    }
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } catch (e) {
+    console.error(e); if (janela) janela.close();
+    toast(e.code === "too_large" ? "Esse arquivo é grande demais para abrir aqui. Peça para a Kariny te mandar." : "Não deu para abrir agora. Tente de novo.");
+  } finally { seta.textContent = antes; botao.disabled = false; }
+}
+</script>
+</body>
+</html>
