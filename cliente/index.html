@@ -244,7 +244,6 @@ function telaInicio() {
   h += `<div class="card"><h2>Meus arquivos</h2><div class="atalhos">${PARTES.map(([k, n, ic]) => `<button type="button" class="atalho" data-parte="${k}"><div class="ico ${ic}">${ic.toUpperCase()}</div>${n}<small>${k === "contrato" && contagem(k) ? "assinado" : txtQtd(contagem(k))}</small></button>`).join("")}</div></div>`;
   // botões
   h += botaoSistema();
-  h += `<a class="btn wa" href="${$("menu-wa").href}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><use href="#ic-wa"/></svg>Falar com a Kariny no WhatsApp</a>`;
   return h;
 }
 
