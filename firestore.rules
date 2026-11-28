@@ -1,0 +1,17 @@
+rules_version = '2';
+// Regras de acesso do Escritório Kagio.
+// Colar em: console do Firebase > Firestore Database > Regras > Publicar.
+// Começa tudo fechado; só a dona do escritório lê e escreve.
+// (A área da cliente ganha regras próprias na etapa dela.)
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function ehDona() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in ['contato@kagiocont.com.br'];
+    }
+    match /{documento=**} {
+      allow read, write: if ehDona();
+    }
+  }
+}

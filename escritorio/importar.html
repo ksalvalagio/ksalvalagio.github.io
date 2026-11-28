@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Importar dados · Escritório Kagio</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
+<style>
+body{margin:0;background:#F2EFEA;color:#111827;font:15px/1.5 Figtree,system-ui,sans-serif;padding:40px 16px}
+.caixa{max-width:560px;margin:0 auto;background:#FBFAF7;border:1px solid #E2DCD1;border-radius:18px;padding:28px}
+h1{margin:0 0 6px;font-size:24px}p{color:#6B6F78}
+.btn{display:inline-block;padding:11px 20px;border-radius:999px;border:0;background:#111827;color:#F2EFEA;font:700 14px Figtree,sans-serif;cursor:pointer;text-decoration:none}
+.btn[disabled]{opacity:.5;cursor:default}
+ul{padding-left:18px}#log{white-space:pre-wrap;font-size:14px;margin-top:16px}
+</style>
+</head>
+<body>
+<div class="caixa">
+  <h1>Importar dados do painel antigo</h1>
+  <p>Escolha o arquivo de backup (.json) que o Claude preparou. Só entram os registros que ainda não existem aqui; nada é apagado nem sobrescrito.</p>
+  <input type="file" id="arq" accept=".json,application/json">
+  <div id="resumo"></div>
+  <p><button class="btn" id="ir" disabled>Importar</button> <a class="btn" href="/escritorio/app.html" style="background:#B08D57;color:#111827">Voltar ao escritório</a></p>
+  <div id="log" role="status"></div>
+</div>
+<script type="module">
+import { auth, db, ehDona } from "/assets/kagio-firebase.js";
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const COLECOES = ["clientes", "leads", "financeiro", "config"];
+const $ = (id) => document.getElementById(id);
+let dados = null;
+onAuthStateChanged(auth, (u) => { if (!u || !ehDona(u)) location.replace("/escritorio/"); });
+$("arq").addEventListener("change", async (e) => {
+  dados = null; $("ir").disabled = true; $("resumo").textContent = ""; $("log").textContent = "";
+  try {
+    const j = JSON.parse(await e.target.files[0].text());
+    if (j._kagio !== "backup-painel") throw new Error("Este não é um arquivo de backup do painel.");
+    dados = j;
+    const ul = document.createElement("ul");
+    for (const c of COLECOES) { const li = document.createElement("li"); li.textContent = c + ": " + Object.keys(j[c] || {}).length + " registro(s)"; ul.appendChild(li); }
+    $("resumo").appendChild(ul); $("ir").disabled = false;
+  } catch (err) { $("log").textContent = "Não consegui ler o arquivo: " + err.message; }
+});
+$("ir").addEventListener("click", async () => {
+  if (!dados) return; $("ir").disabled = true;
+  let novos = 0, ja = 0, log = [];
+  try {
+    for (const c of COLECOES) for (const [id, d] of Object.entries(dados[c] || {})) {
+      if (!/^[A-Za-z0-9_\-]{1,100}$/.test(id)) { log.push("Ignorado (id estranho): " + c + "/" + id); continue; }
+      const ref = doc(db, c, id);
+      if ((await getDoc(ref)).exists()) { ja++; continue; }
+      await setDoc(ref, d); novos++;
+    }
+    log.unshift(`Pronto: ${novos} registro(s) importado(s)` + (ja ? `, ${ja} já existia(m) e ficou(aram) como estava(m).` : "."));
+  } catch (err) { log.unshift("Parou no meio: " + (err.code || err.message) + ". Pode tentar de novo; o que já entrou não duplica."); }
+  $("log").textContent = log.join("\n");
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Escritório Kagio</title>
+<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACNUlEQVR4nO2UsWsUQRTGv/dmdnZ29/bu9sKdXgISi4BJIWglYuP/oFiIjaXov6DYxdrO0tJKBJuQfyEWthaWQi7R5Exu93ZnZyzOAxXE3U00CPc1AzOP9/3mm8cACy10xqIqRSw86Yfdm8xi6ECiLLJ3eXr43jnrAICI4IfJNeHpy9PJwSuTpweAqwQgqxTZsjC2LD6F7XNbtjQYH38O5+YAwTkH4ekbZZFu1zGvJSGU1xuuT+Ol1Te/nrFUyvOjfpO+XLmSwAAUQOLnfYIQKimmk9HfBfiNpKc7pcn2m8Z+IgAWngTgbGlM4x6N3YkgpEpMno0b92gCQOQ8ABDSD0qTfznpxNdPwLk9FlJKT1+0ZdE4+sYAziEP4sFDHQ+2iEWlj+xUAQDHgMukVCtBa+nWbK85R4MZYJWORy/KIvuoo+SlkH5wkjmoD8A8sNbY7Gj/NrGnw3jw7PvJvwFw1k4BIEsPdvLs6K0K249U0FmbpVAfoj4AyAIEOIfsaHTfOYcw7r9mltzkKeoAOAAWQDk3KqbHu3l6+ER4ekPH/QezslkKxLJS78oARMIHEQsWaz9GnX4dbZZmuqej5LnS8eocLmgt3T01AGLBftC5Y435AILQUfcqEQFEKE2eT8a71wlA2FnekSrsqqC9qnT7adXL/RmAmJglEzERM7GQAjRPYbb6YXejN1wvessbzo+SK6dmXkfC01Grd2EzGV4qWsnK4zOBAACpwm7UPn/vzAAWWui/0jclorMeQBZqqgAAAABJRU5ErkJggg==">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800;900&display=swap">
+<style>
+:root{--navy:#111827;--cream:#F2EFEA;--card:#FBFAF7;--gold:#B08D57;--gold-deep:#7E6034;--line:#E2DCD1;--muted:#6B6F78;--ok:#3C586F;--warn:#A85C32}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--navy);font:15px/1.5 Figtree,system-ui,sans-serif;min-height:100vh}
+[hidden]{display:none!important}
+.marca b{font-weight:900;letter-spacing:3px;font-size:18px}
+.marca small{display:block;font-size:10px;letter-spacing:2.5px;text-transform:uppercase;color:var(--gold)}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:12px 22px;border-radius:999px;border:0;background:var(--navy);color:var(--cream);font:700 15px Figtree,sans-serif;cursor:pointer;text-decoration:none}
+.btn:hover{background:#1f2a40}
+.btn.ghost{background:transparent;color:var(--navy);border:1px solid var(--navy)}
+.btn.sm{padding:8px 14px;font-size:13px}
+.btn:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+/* entrada */
+#entrada{min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:var(--navy)}
+.caixa{width:100%;max-width:400px;background:var(--card);border-radius:20px;padding:34px 28px;text-align:center}
+.caixa .marca b{color:var(--navy)}
+.caixa h1{font-size:22px;margin:22px 0 6px}
+.caixa p{color:var(--muted);margin:0 0 22px;font-size:14px}
+.caixa .erro{color:var(--warn);font-size:13px;margin-top:14px}
+.caixa .rodape{margin-top:26px;font-size:12px;color:var(--muted)}
+.caixa .rodape a{color:var(--gold-deep)}
+/* escritório */
+header{background:var(--navy);color:var(--cream);padding:16px 16px 0}
+.top{max-width:1100px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.quem{display:flex;align-items:center;gap:10px;font-size:13px}
+.quem img{width:30px;height:30px;border-radius:50%}
+.quem button{background:none;border:1px solid rgba(242,239,234,.4);color:var(--cream);border-radius:999px;padding:5px 12px;font:600 12px Figtree,sans-serif;cursor:pointer}
+nav{max-width:1100px;margin:12px auto 0;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav button{background:none;border:0;color:var(--cream);opacity:.7;font:600 14px Figtree,sans-serif;padding:10px 12px 12px;border-bottom:3px solid transparent;white-space:nowrap;cursor:pointer}
+nav button[aria-current="page"]{opacity:1;border-bottom-color:var(--gold)}
+main{max-width:1100px;margin:0 auto;padding:28px 16px 60px}
+h2.titulo{font-size:28px;margin:0;font-weight:800}
+.sub{color:var(--muted);margin:4px 0 22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+.status{display:flex;align-items:center;gap:10px;font-size:14px}
+.ponto{width:10px;height:10px;border-radius:50%;background:#C9C3B8}
+.ponto.ok{background:#2E7D4F}.ponto.ruim{background:var(--warn)}
+</style>
+</head>
+<body>
+
+<!-- Tela de entrada -->
+<section id="entrada">
+  <div class="caixa">
+    <div class="marca"><b>KAGIO</b><small>Escritório da Mentoria</small></div>
+    <h1>Área restrita</h1>
+    <p id="entrada-msg">Entre com a sua conta Google para acessar o escritório.</p>
+    <button class="btn" id="btn-google" type="button">
+      <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+      Entrar com Google
+    </button>
+    <div class="erro" id="entrada-erro" role="alert"></div>
+    <div class="rodape"><a href="/">← Voltar para o site</a></div>
+  </div>
+</section>
+
+<!-- Escritório (só aparece para a dona) -->
+<div id="escritorio" hidden>
+  <header>
+    <div class="top">
+      <div class="marca"><b>KAGIO</b><small>Escritório da Mentoria</small></div>
+      <div class="quem"><img id="foto" alt="" referrerpolicy="no-referrer" hidden><span id="nome"></span><button id="btn-sair" type="button">Sair</button></div>
+    </div>
+    <nav id="abas" aria-label="Áreas do escritório">
+      <button data-aba="inicio" aria-current="page">Início</button>
+      <button data-aba="vendas">Vendas</button>
+      <button data-aba="clientes">Clientes</button>
+      <button data-aba="agenda">Agenda</button>
+      <button data-aba="marketing">Marketing</button>
+      <button data-aba="contratos">Contratos</button>
+      <button data-aba="boasvindas">Boas-vindas</button>
+      <button data-aba="financeiro">Financeiro</button>
+      <button data-aba="ajustes">Ajustes</button>
+    </nav>
+  </header>
+  <main id="conteudo"></main>
+</div>
+
+<script type="module">
+import { auth, db, ehDona } from "/assets/kagio-firebase.js";
+import { GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { doc, setDoc, getDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+$("btn-google").addEventListener("click", async () => {
+  $("entrada-erro").textContent = "";
+  try {
+    const p = new GoogleAuthProvider();
+    p.setCustomParameters({ prompt: "select_account" });
+    await signInWithPopup(auth, p);
+  } catch (e) {
+    if (e.code === "auth/popup-closed-by-user" || e.code === "auth/cancelled-popup-request") return;
+    $("entrada-erro").textContent = e.code === "auth/unauthorized-domain"
+      ? "Este endereço ainda não está liberado no Firebase (domínios autorizados)."
+      : e.code === "auth/operation-not-allowed" || e.code === "auth/configuration-not-found"
+      ? "O login com Google ainda não está ativado no Firebase (Authentication › Método de login)."
+      : e.code === "auth/popup-blocked"
+      ? "O navegador bloqueou a janelinha do Google. Libere pop-ups para este site e tente de novo."
+      : "Não deu para entrar agora (" + (e.code || "erro") + "). Tente de novo.";
+    console.error(e);
+  }
+});
+$("btn-sair").addEventListener("click", () => signOut(auth));
+
+onAuthStateChanged(auth, async (u) => {
+  if (u && !ehDona(u)) {
+    await signOut(auth);
+    $("entrada-msg").textContent = "Este acesso é só para a equipe Kagio. Se você é cliente, use a Área da cliente.";
+    $("entrada-erro").textContent = "";
+    return;
+  }
+  // A dona entrou: abre o escritório.
+  if (u) { location.replace("/escritorio/app.html"); return; }
+  $("entrada").hidden = !!u;
+  $("escritorio").hidden = !u;
+  if (!u) return;
+  $("nome").textContent = (u.displayName || u.email).split(" ")[0];
+  if (u.photoURL) { $("foto").src = u.photoURL; $("foto").hidden = false; }
+  mostrar("inicio");
+  testarBanco(u);
+});
+
+// ---------- abas ----------
+$("abas").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-aba]"); if (!b) return;
+  mostrar(b.dataset.aba);
+});
+const NOMES = {inicio:"Início",vendas:"Vendas",clientes:"Clientes",agenda:"Agenda",marketing:"Marketing",contratos:"Contratos",boasvindas:"Boas-vindas",financeiro:"Financeiro",ajustes:"Ajustes"};
+function mostrar(aba){
+  document.querySelectorAll("#abas button").forEach(b => b.setAttribute("aria-current", b.dataset.aba === aba ? "page" : "false"));
+  const hoje = new Date().toLocaleDateString("pt-BR", { weekday:"long", day:"numeric", month:"long" });
+  $("conteudo").innerHTML = aba === "inicio"
+    ? `<h2 class="titulo">Olá, ${esc($("nome").textContent)}</h2><p class="sub">${esc(hoje)}</p>
+       <div class="card"><div class="status"><span class="ponto" id="ponto"></span><span id="status-banco">Conferindo a conexão com o banco de dados…</span></div></div>`
+    : `<h2 class="titulo">${NOMES[aba]}</h2><p class="sub">Esta área entra na próxima etapa.</p>`;
+  if (aba === "inicio" && ultimoStatus) pintarStatus(...ultimoStatus);
+}
+
+// ---------- teste do banco ----------
+let ultimoStatus = null;
+function pintarStatus(ok, texto){
+  ultimoStatus = [ok, texto];
+  const p = $("ponto"), s = $("status-banco"); if (!p || !s) return;
+  p.className = "ponto " + (ok ? "ok" : "ruim"); s.textContent = texto;
+}
+async function testarBanco(u){
+  try {
+    const ref = doc(db, "sistema", "ultimoAcesso");
+    await setDoc(ref, { email: u.email, quando: serverTimestamp() });
+    const s = await getDoc(ref);
+    pintarStatus(s.exists(), "Banco de dados conectado e protegido. Tudo pronto para a próxima etapa.");
+  } catch (e) {
+    console.error(e);
+    pintarStatus(false, e.code === "permission-denied"
+      ? "O banco recusou o acesso: as regras ainda não foram publicadas no Firebase."
+      : "Não consegui falar com o banco de dados (" + (e.code || "erro") + "). O Firestore já foi criado?");
+  }
+}
+</script>
+</body>
+</html>
