@@ -19,7 +19,8 @@ a{color:inherit}
 .btn{display:inline-flex;justify-content:center;align-items:center;gap:8px;width:100%;padding:13px 18px;border-radius:999px;border:0;background:var(--navy);color:var(--cream);font:700 15px Figtree,sans-serif;text-decoration:none;cursor:pointer}
 .btn[disabled]{opacity:.55;cursor:default}
 .btn.gold{background:var(--gold);color:var(--navy)}.btn.wa{background:var(--wa);color:#0B2E17}.btn.sm{width:auto;padding:9px 16px;font-size:14px}
-.btn:focus-visible,.atalho:focus-visible,.arq:focus-visible,.menu button:focus-visible,.abas button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.btn:focus-visible,.atalho:focus-visible,.arq:focus-visible,.abas button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.menu button:focus-visible,.menu a:focus-visible{outline:2px solid var(--gold);outline-offset:-6px;border-radius:14px}
 input{width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:12px;font:16px Figtree,sans-serif;background:#fff;margin-bottom:12px;color:var(--navy)}
 /* entrada */
 #entrada{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px 16px;background:var(--navy)}
@@ -64,17 +65,20 @@ main{padding:16px;max-width:640px;margin:0 auto}
 .atalho .ico{width:30px;height:30px;margin-bottom:8px}
 .ico.pdf{background:#F6E3DA;color:#A84A2A}.ico.xls{background:#DFF0E4;color:#1E6B3A}.ico.doc{background:#E3E8F4;color:#2B4A8B}.ico.img{background:#EDE3F4;color:#5B2B8B}
 .duas{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.abas{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;scrollbar-width:none}
-.abas button{padding:8px 13px;border-radius:999px;background:#E6E0D6;border:0;font:600 13px Figtree,sans-serif;white-space:nowrap;color:var(--navy);cursor:pointer}
-.abas button[aria-pressed="true"]{background:var(--navy);color:var(--cream)}
+.abas{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:0 0 12px;background:#E6E0D6;padding:4px;border-radius:16px}
+@media (min-width:560px){.abas{grid-template-columns:repeat(4,1fr)}}
+.abas button{padding:9px 6px;border-radius:12px;background:transparent;border:0;font:600 13px Figtree,sans-serif;color:var(--muted);cursor:pointer;text-align:center}
+.abas button[aria-pressed="true"]{background:#fff;color:var(--navy);box-shadow:0 1px 3px rgba(17,24,39,.12)}
 .arq{display:flex;gap:12px;align-items:center;width:100%;padding:10px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left;font:inherit;color:var(--navy);cursor:pointer}
 .arq:first-child{border-top:0}
 .arq b{display:block;font-weight:700;word-break:break-word}.arq small{display:block;color:var(--muted);font-size:12px}
 .arq .seta{margin-left:auto;color:var(--gold-deep);font-weight:700;font-size:13px;white-space:nowrap}
-.menu{position:fixed;left:0;right:0;bottom:0;display:flex;border-top:1px solid var(--line);background:var(--card);padding-bottom:env(safe-area-inset-bottom);z-index:5}
-.menu button,.menu a{flex:1;text-align:center;padding:9px 0 11px;font:600 12px Figtree,sans-serif;color:var(--muted);background:none;border:0;text-decoration:none;cursor:pointer}
-.menu b{display:block;font-size:18px;line-height:1.25}
-.menu [aria-current="page"]{color:var(--navy)}.menu [aria-current="page"] b{color:var(--gold-deep)}
+.menu{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:4px;border-top:1px solid var(--line);background:rgba(251,250,247,.96);backdrop-filter:blur(8px);padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:5;box-shadow:0 -4px 18px rgba(17,24,39,.06)}
+.menu button,.menu a{flex:1;max-width:180px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0 4px;font:600 11.5px Figtree,sans-serif;color:var(--muted);background:none;border:0;text-decoration:none;cursor:pointer}
+.menu .ic{display:grid;place-items:center;width:52px;height:30px;border-radius:999px;transition:background .15s}
+.menu svg{width:22px;height:22px}
+.menu [aria-current="page"]{color:var(--navy)}.menu [aria-current="page"] .ic{background:#EADFCB;color:var(--gold-deep)}
+.menu .wa .ic{color:#1FA855}
 .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--navy);color:var(--cream);padding:10px 16px;border-radius:999px;font-size:14px;z-index:9;max-width:90vw;text-align:center}
 </style>
 </head>
@@ -103,9 +107,9 @@ main{padding:16px;max-width:640px;margin:0 auto}
   </header>
   <main id="tela"></main>
   <nav class="menu" aria-label="Menu">
-    <button type="button" data-ir="inicio" aria-current="page"><b>⌂</b>Início</button>
-    <button type="button" data-ir="arquivos"><b>▤</b>Meus arquivos</button>
-    <a id="menu-wa" target="_blank" rel="noopener"><b>✆</b>Falar comigo</a>
+    <button type="button" data-ir="inicio" aria-current="page"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg></span>Início</button>
+    <button type="button" data-ir="arquivos"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>Meus arquivos</button>
+    <a id="menu-wa" class="wa" target="_blank" rel="noopener"><span class="ic"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.55 2 2.1 6.45 2.1 11.94c0 1.75.46 3.46 1.33 4.97L2 22l5.22-1.37a9.9 9.9 0 0 0 4.82 1.23h.01c5.48 0 9.94-4.45 9.94-9.94A9.88 9.88 0 0 0 12.04 2zm0 18.18h-.01a8.25 8.25 0 0 1-4.2-1.15l-.3-.18-3.1.81.83-3.02-.2-.31a8.24 8.24 0 0 1-1.26-4.39c0-4.56 3.71-8.27 8.28-8.27a8.27 8.27 0 0 1 8.26 8.28c0 4.56-3.71 8.23-8.3 8.23zm4.54-6.19c-.25-.12-1.47-.72-1.7-.81-.23-.08-.39-.12-.56.13-.16.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-2-1.23-.74-.66-1.24-1.47-1.38-1.72-.15-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.12-.15.17-.25.25-.42.08-.16.04-.31-.02-.43-.06-.13-.56-1.35-.77-1.85-.2-.48-.41-.42-.56-.43h-.48a.92.92 0 0 0-.66.31c-.23.25-.87.85-.87 2.07 0 1.22.89 2.4 1.01 2.57.12.16 1.75 2.67 4.24 3.74.59.26 1.05.41 1.41.52.6.19 1.14.16 1.56.1.48-.07 1.47-.6 1.68-1.18.2-.58.2-1.08.14-1.18-.06-.11-.22-.17-.47-.29z"/></svg></span>Falar comigo</a>
   </nav>
 </div>
 

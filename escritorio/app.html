@@ -41,7 +41,7 @@ a{color:var(--link)}
 .eyebrow{font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 
 header.top{background:var(--navy);color:var(--navy-ink);position:sticky;top:env(safe-area-inset-top,0px);z-index:20}
-.top-in{max-width:1320px;margin:0 auto;padding:12px 16px 0;display:flex;flex-direction:column;gap:10px}
+.top-in{max-width:1640px;margin:0 auto;padding:12px 16px 0;display:flex;flex-direction:column;gap:10px}
 .brand{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .brand b{font-size:1.15rem;font-weight:900;letter-spacing:.14em}
 .brand b i{font-style:normal;color:var(--accent)}
@@ -53,7 +53,7 @@ nav.tabs button{background:none;border:0;color:var(--navy-ink);opacity:.7;font:i
 nav.tabs button:hover{opacity:1}
 nav.tabs button[aria-current="page"]{opacity:1;border-bottom-color:var(--accent)}
 
-main{max-width:1320px;margin:0 auto;padding-block:22px 60px;padding-inline:16px;display:flex;flex-direction:column;gap:20px}
+main{max-width:1640px;margin:0 auto;padding-block:22px 60px;padding-inline:16px;display:flex;flex-direction:column;gap:20px}
 .headrow{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .headrow p{margin:4px 0 0;color:var(--muted);max-width:70ch}
 
@@ -97,7 +97,7 @@ legend{font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppe
 
 /* kanban */
 .board-wrap{overflow-x:auto;padding-bottom:8px;margin-inline:-4px}
-.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(260px,1fr);gap:12px;padding:0 4px;min-width:min-content}
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(196px,1fr);gap:12px;padding:0 4px;min-width:min-content}
 .col{background:var(--sunk);border:1px solid var(--line);border-radius:var(--r);display:flex;flex-direction:column;min-height:220px}
 .col.over{outline:2px dashed var(--accent);outline-offset:-4px}
 .col-h{padding:12px 12px 8px;display:flex;flex-direction:column;gap:1px}
@@ -1291,8 +1291,8 @@ pos.contratos=()=>{
   f.addEventListener("submit",async e=>{e.preventDefault();await gerarContrato(tipo())});
 };
 
-const CT_QUALIF="KAGIO CONTABILIDADE LTDA, inscrita no CNPJ sob o nº 66.987.608/0001-60, com sede em Rua das Avencas, nº 479, Bairro Jardim Aurora, CEP 78892-158, Sorriso/MT, e-mail contato@kagiocont.com.br, celular (66) 99256-8559. Neste ato representada por sua representante legal, Kariny Salvalagio, inscrita no CPF sob o nº 058.404.351-12.";
-const CT_ASSIN=[["KAGIO CONTABILIDADE LTDA",true],["CNPJ 66.987.608/0001-60",false],["Representante Legal",true],["Kariny Salvalagio",true],["CPF 058.404.351-12",false]];
+const CT_QUALIF="KAGIO CONTABILIDADE E CONSULTORIA LTDA, inscrita no CNPJ sob o nº 66.987.608/0001-60, com sede em Rua das Avencas, nº 479, Bairro Jardim Aurora, CEP 78892-158, Sorriso/MT, e-mail contato@kagiocont.com.br, celular (66) 99256-8559. Neste ato representada por sua representante legal, Kariny Salvalagio, inscrita no CPF sob o nº 058.404.351-12.";
+const CT_ASSIN=[["KAGIO CONTABILIDADE E CONSULTORIA LTDA",true],["CNPJ 66.987.608/0001-60",false],["Representante Legal",true],["Kariny Salvalagio",true],["CPF 058.404.351-12",false]];
 /* Marcações do texto: "# " título, "## " cláusula, "( " item recuado, "[[COMBO]]" só no combo, "**" negrito */
 const TXT_COMUM_4=`## CLÁUSULA 4ª – DA PLATAFORMA
 4.1. A CONTRATANTE receberá acesso individual à Plataforma, protegido por senha pessoal e intransferível, sendo responsável por sua guarda.
@@ -1731,7 +1731,7 @@ function vAjustes(){
   const c=S.cfg;const inp=(id,lab,v,ph="",t="text",full=false)=>`<label class="f ${full?"full":""}">${lab}<input id="cf_${id}" type="${t}" value="${esc(v??"")}" placeholder="${esc(ph)}"></label>`;
   return `<div class="headrow"><div><h2>Ajustes</h2><p>Dados que entram nos contratos, valores padrão e textos. Tudo fica salvo no painel.</p></div></div>
   <form id="fCf" style="display:flex;flex-direction:column;gap:16px">
-  <fieldset class="panel"><legend>Contratada (fixo nos contratos)</legend><p class="small" style="margin:0">KAGIO CONTABILIDADE LTDA · CNPJ 66.987.608/0001-60 · Rua das Avencas, nº 479, Jardim Aurora, Sorriso/MT · contato@kagiocont.com.br · (66) 99256-8559 · representada por Kariny Salvalagio (representante legal). Se algum desses dados mudar, me avise que eu atualizo os modelos.</p></fieldset>
+  <fieldset class="panel"><legend>Contratada (fixo nos contratos)</legend><p class="small" style="margin:0">KAGIO CONTABILIDADE E CONSULTORIA LTDA · CNPJ 66.987.608/0001-60 · Rua das Avencas, nº 479, Jardim Aurora, Sorriso/MT · contato@kagiocont.com.br · (66) 99256-8559 · representada por Kariny Salvalagio (representante legal). Se algum desses dados mudar, me avise que eu atualizo os modelos.</p></fieldset>
   <fieldset class="panel"><legend>Valores padrão</legend><div class="form">
     <p class="small muted full" style="margin:0">Preço cheio do <b>Pessoal (PF)</b>, contrato avulso</p>
     ${inp("v1","Fase 1 (R$/mês)",c.v1)}${inp("v2","Fase 2 (R$/mês)",c.v2)}${inp("v3","Fase 3 (R$/mês)",c.v3)}
