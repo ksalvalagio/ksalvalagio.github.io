@@ -56,7 +56,8 @@ main{padding:16px;max-width:640px;margin:0 auto}
 .passo.agora{background:var(--navy);color:#C9C3B8}.passo.agora b{color:var(--cream)}
 .numeros{display:flex;gap:10px}.numeros div{flex:1;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center;font-size:12px;color:var(--muted)}
 .numeros b{display:block;font-size:22px;color:var(--navy);line-height:1.2}
-.sistema-alt{display:block;text-align:center;font-size:13px;color:var(--gold-deep);margin-top:8px}
+.sis{display:grid;grid-template-columns:1fr;gap:8px}.sis:has(> :nth-child(2)){grid-template-columns:1fr 1fr}
+.btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--line)}
 .rodape-card{margin-top:8px;font-size:13px;color:var(--muted)}
 .atalhos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .atalho{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;color:var(--navy);font:700 14px Figtree,sans-serif;text-align:left;cursor:pointer}
@@ -109,7 +110,7 @@ main{padding:16px;max-width:640px;margin:0 auto}
   <nav class="menu" aria-label="Menu">
     <button type="button" data-ir="inicio" aria-current="page"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg></span>Início</button>
     <button type="button" data-ir="arquivos"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>Meus arquivos</button>
-    <a id="menu-wa" class="wa" target="_blank" rel="noopener"><span class="ic"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.55 2 2.1 6.45 2.1 11.94c0 1.75.46 3.46 1.33 4.97L2 22l5.22-1.37a9.9 9.9 0 0 0 4.82 1.23h.01c5.48 0 9.94-4.45 9.94-9.94A9.88 9.88 0 0 0 12.04 2zm0 18.18h-.01a8.25 8.25 0 0 1-4.2-1.15l-.3-.18-3.1.81.83-3.02-.2-.31a8.24 8.24 0 0 1-1.26-4.39c0-4.56 3.71-8.27 8.28-8.27a8.27 8.27 0 0 1 8.26 8.28c0 4.56-3.71 8.23-8.3 8.23zm4.54-6.19c-.25-.12-1.47-.72-1.7-.81-.23-.08-.39-.12-.56.13-.16.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-2-1.23-.74-.66-1.24-1.47-1.38-1.72-.15-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.12-.15.17-.25.25-.42.08-.16.04-.31-.02-.43-.06-.13-.56-1.35-.77-1.85-.2-.48-.41-.42-.56-.43h-.48a.92.92 0 0 0-.66.31c-.23.25-.87.85-.87 2.07 0 1.22.89 2.4 1.01 2.57.12.16 1.75 2.67 4.24 3.74.59.26 1.05.41 1.41.52.6.19 1.14.16 1.56.1.48-.07 1.47-.6 1.68-1.18.2-.58.2-1.08.14-1.18-.06-.11-.22-.17-.47-.29z"/></svg></span>Falar comigo</a>
+    <a id="menu-wa" class="wa" target="_blank" rel="noopener"><span class="ic"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path id="ic-wa-p" d="M12.04 2C6.55 2 2.1 6.45 2.1 11.94c0 1.75.46 3.46 1.33 4.97L2 22l5.22-1.37a9.9 9.9 0 0 0 4.82 1.23h.01c5.48 0 9.94-4.45 9.94-9.94A9.88 9.88 0 0 0 12.04 2zm0 18.18h-.01a8.25 8.25 0 0 1-4.2-1.15l-.3-.18-3.1.81.83-3.02-.2-.31a8.24 8.24 0 0 1-1.26-4.39c0-4.56 3.71-8.27 8.28-8.27a8.27 8.27 0 0 1 8.26 8.28c0 4.56-3.71 8.23-8.3 8.23zm4.54-6.19c-.25-.12-1.47-.72-1.7-.81-.23-.08-.39-.12-.56.13-.16.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-2-1.23-.74-.66-1.24-1.47-1.38-1.72-.15-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.12-.15.17-.25.25-.42.08-.16.04-.31-.02-.43-.06-.13-.56-1.35-.77-1.85-.2-.48-.41-.42-.56-.43h-.48a.92.92 0 0 0-.66.31c-.23.25-.87.85-.87 2.07 0 1.22.89 2.4 1.01 2.57.12.16 1.75 2.67 4.24 3.74.59.26 1.05.41 1.41.52.6.19 1.14.16 1.56.1.48-.07 1.47-.6 1.68-1.18.2-.58.2-1.08.14-1.18-.06-.11-.22-.17-.47-.29z"/></svg></span>Falar comigo</a>
   </nav>
 </div>
 
@@ -242,8 +243,8 @@ function telaInicio() {
   // atalhos
   h += `<div class="card"><h2>Meus arquivos</h2><div class="atalhos">${PARTES.map(([k, n, ic]) => `<button type="button" class="atalho" data-parte="${k}"><div class="ico ${ic}">${ic.toUpperCase()}</div>${n}<small>${k === "contrato" && contagem(k) ? "assinado" : txtQtd(contagem(k))}</small></button>`).join("")}</div></div>`;
   // botões
-  const sis = botaoSistema();
-  h += `<div class="${sis ? "duas" : ""}" style="align-items:start">${sis}<a class="btn wa sm" style="width:100%" href="${$("menu-wa").href}" target="_blank" rel="noopener">Falar com a Kariny</a></div>`;
+  h += botaoSistema();
+  h += `<a class="btn wa" href="${$("menu-wa").href}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><use href="#ic-wa"/></svg>Falar com a Kariny no WhatsApp</a>`;
   return h;
 }
 
@@ -272,11 +273,11 @@ function botaoSistema() {
   const s = R.sistema || {};
   const ua = navigator.userAgent || "";
   const app = /android/i.test(ua) ? s.android : /iphone|ipad|ipod/i.test(ua) ? s.ios : "";
-  const principal = app || s.web;
-  if (!principal) return "";
-  let h = `<a class="btn gold sm" style="width:100%" href="${esc(principal)}" target="_blank" rel="noopener">${app ? "Abrir o app do sistema financeiro" : "Abrir o sistema financeiro"}</a>`;
-  if (app && s.web) h += `<a class="sistema-alt" href="${esc(s.web)}" target="_blank" rel="noopener">ou usar pelo navegador</a>`;
-  return `<div>${h}</div>`;
+  if (!app && !s.web) return "";
+  const botoes = app
+    ? `<a class="btn gold sm" href="${esc(app)}" target="_blank" rel="noopener">Abrir o app</a>${s.web ? `<a class="btn ghost sm" href="${esc(s.web)}" target="_blank" rel="noopener">No navegador</a>` : ""}`
+    : `<a class="btn gold sm" href="${esc(s.web)}" target="_blank" rel="noopener">Abrir o sistema</a>`;
+  return `<div class="card"><h2>Seu sistema financeiro</h2><p class="vazio" style="margin:0 0 12px">Onde você registra receitas e despesas e acompanha o seu planejamento.</p><div class="sis">${botoes}</div></div>`;
 }
 
 function iconeDe(f) {
@@ -337,5 +338,6 @@ async function abrir(id, botao) {
   } finally { seta.textContent = antes; botao.disabled = false; }
 }
 </script>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="ic-wa" viewBox="0 0 24 24"><use href="#ic-wa-p"/></symbol></defs></svg>
 </body>
 </html>
