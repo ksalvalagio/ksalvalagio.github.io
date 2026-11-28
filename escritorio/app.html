@@ -210,7 +210,7 @@ const CHECKLIST=[
   ["contratoEnviado","Contrato enviado pelo Autentique"],
   ["contratoAssinado","Contrato assinado pelas duas partes"],
   ["pago","1ª mensalidade paga"],
-  ["pasta","Pasta no Drive criada e compartilhada"],
+  ["pasta","Pasta no Drive criada"],
   ["grupo","Grupo de WhatsApp criado (mensagem fixada)"],
   ["boasVindas","Mensagem de boas-vindas enviada"],
   ["diagnostico","Diagnóstico financeiro respondido"],
@@ -236,9 +236,9 @@ Se você ainda não respondeu, peço que preencha antes da nossa primeira reuni�
 *2. Primeira reunião*
 {reuniao}
 
-*3. Sua pasta no Drive*
-Criei uma pasta exclusiva para você, onde vão ficar os materiais e documentos que usarmos durante o planejamento:
-{pasta}
+*3. Sua Área da cliente*
+No meu site você tem uma área só sua, com a sua próxima reunião, a sua jornada e todos os materiais do planejamento (planos de ação, planilhas e contrato):
+{area}
 
 *4. Acesso ao sistema*
 O acesso à plataforma de planejamento financeiro (aplicativo e versão web) é ativado no final da nossa primeira reunião, junto comigo, para você já sair usando.
@@ -366,7 +366,7 @@ async function linksNoNotion(c,n){
 const DRIVE="Google Drive";
 const PASTAS_STATUS={andamento:"1zSu7-umrXxLQL3I-K_yok0VJXrcpt0Gd",espera:"1--h6r_PzdUN93-Ngns4YhwNyxi9WrO5S",concluidas:"1Q-Dcr2Wblx-tgcMpkToI_tAbbO0Kk9mS",desistentes:"1bQl1qjLLF6ugZuuerN2-8x1aCjZQGRy3"};
 const NOMES_STATUS={andamento:"01 - EM ANDAMENTO",espera:"02 - EM ESPERA",concluidas:"03 - CONCLUÍDAS",desistentes:"04 - DESISTENTES"};
-const SUBPASTAS=[["contrato","01 - CONTRATO"],["planos","02 - PLANOS DE AÇÃO"],["planilhas","03 - PLANILHAS"],["documentos","04 - DOCUMENTOS"]];
+const SUBPASTAS=[["contrato","01 - CONTRATO"],["planos","02 - PLANOS DE AÇÃO"],["planilhas","03 - PLANILHAS"],["documentos","04 - DOCUMENTOS"],["interno","05 - INTERNO"]];
 function statusDaEtapa(e){return e==="pausado"?"espera":(e==="concluido"||e==="encerrado")?"concluidas":e==="desistente"?"desistentes":"andamento"}
 async function dr(tool,input){const r=await mcp.callTool(DRIVE,tool,input);return r.payload}
 function msgErroDrive(err){const c=err?.code;
@@ -534,7 +534,7 @@ function driveHtml(c){
   return `<fieldset><legend>Pasta no Google Drive</legend>
   ${g?.pasta?`<p class="small" style="margin:0 0 8px"><span class="chip ok">${esc(NOMES_STATUS[g.status]||"")}</span> <a href="${esc(g.url)}" target="_blank" rel="noopener">${esc(String(c.nome).toUpperCase())}</a></p>
     <div class="row">${g.sub?.contrato?`<a class="btn sm" href="https://drive.google.com/drive/folders/${esc(g.sub.contrato)}" target="_blank" rel="noopener">Abrir 01 - CONTRATO</a><button type="button" class="btn sm" id="dr_contrato">Buscar contrato na pasta</button>`:""}
-    ${c.email?`<button type="button" class="btn sm" id="dr_share">${c.drive?.compartilhada?"Compartilhada ✓":"Compartilhar pasta com "+esc(primeiroNome(c.nome))}</button>`:""}</div>`
+    </div>`
   :`<p class="small muted" style="margin:0 0 8px">É criada sozinha em 01 - EM ANDAMENTO quando você marca <b>Contrato assinado</b>.</p>
     <div class="row"><button type="button" class="btn sm" id="dr_criar">Criar pasta agora</button></div>`}
   <p class="small muted" id="dr_status" style="margin:8px 0 0" aria-live="polite"></p></fieldset>`;
@@ -1154,7 +1154,7 @@ pos.agenda=()=>{
     const tema=temaReuniao(etapa,r);
     document.getElementById("ag_tit").value=`Planejamento Financeiro | ${c.nome} | Reunião ${r}${ETAPAS[etapa].total?"/"+ETAPAS[etapa].total:""} · ${tema}`;
     document.getElementById("ag_email").value=c.email||"";
-    document.getElementById("ag_desc").value=`${ETAPAS[etapa].nome} · Reunião ${r}: ${tema}${c.links?.drive?"\nPasta da cliente: "+c.links.drive:""}`;
+    document.getElementById("ag_desc").value=`${ETAPAS[etapa].nome} · Reunião ${r}: ${tema}${c.links?.drive?"\nÁrea da cliente: "+AREA_CLIENTE:""}`;
     info.textContent=`${ETAPAS[c.etapa]?.nome||""}${emF?` · reunião ${r}`:" · será a 1ª reunião da Fase 1"}`;
   };
   sel.addEventListener("change",preencher);
@@ -1595,12 +1595,17 @@ function vBoasVindas(){
   </section>
   <section class="panel"><h3>Como fica no WhatsApp</h3><p class="small muted" style="margin:4px 0 12px">Os trechos entre asteriscos aparecem em negrito.</p><div class="msgbox" id="bv_prev"></div></section></div>`;
 }
+const AREA_CLIENTE="https://ksalvalagio.com.br/cliente";
+const AREA_SEM_EMAIL="(FALTA O E-MAIL: cadastre o e-mail da cliente no escritório antes de enviar)";
+function textoArea(c){const e=String(c?.email||"").trim().toLowerCase();
+  return e?`${AREA_CLIENTE}
+Para entrar, use o e-mail *${e}*: você recebe um link de acesso na hora, sem senha.`:AREA_SEM_EMAIL}
 function montarMsg(c){
   const cfg=S.cfg;let reuniao="Vamos combinar o melhor dia e horário para a nossa primeira reunião. Me conta quais dias e horários ficam melhores para você.";
   if(c?.proxReuniao?.quando&&c.proxReuniao.quando>=hojeISO()){const d=new Date(c.proxReuniao.quando+"T12:00:00");
     reuniao=`Nossa primeira reunião está marcada para ${d.toLocaleDateString("pt-BR",{weekday:"long"})}, ${fmtData(c.proxReuniao.quando)}${c.proxReuniao.hora?", às "+c.proxReuniao.hora:""}, online pelo Google Meet. O link chega no seu e-mail e eu também te mando aqui um pouco antes.`}
   return (cfg.msg||MSG_PADRAO).replace(/\{nome\}/g,primeiroNome(c?.nome)||"{nome}").replace(/\{diagnostico\}/g,cfg.linkDiagnostico||"(link do diagnóstico)")
-    .replace(/\{pasta\}/g,c?.links?.drive||"(te envio o link em seguida)").replace(/\{reuniao\}/g,reuniao).replace(/\{notion\}/g,c?.notion?.url||c?.links?.notion||"(te envio o link em seguida)");
+    .replace(/\{area\}/g,textoArea(c)).replace(/\{pasta\}/g,textoArea(c)).replace(/\{reuniao\}/g,reuniao).replace(/\{notion\}/g,c?.notion?.url||c?.links?.notion||"(te envio o link em seguida)");
 }
 pos.boasvindas=()=>{
   const sel=document.getElementById("bv_cli"),txt=document.getElementById("bv_txt"),prev=document.getElementById("bv_prev"),wa=document.getElementById("bv_wa");
@@ -1608,7 +1613,9 @@ pos.boasvindas=()=>{
     const c=S.clientes.find(x=>x.id===sel.value);const tel=digits(c?.telefone).replace(/^55/,"");
     wa.href=tel?`https://wa.me/55${tel}?text=${encodeURIComponent(txt.value)}`:`https://wa.me/?text=${encodeURIComponent(txt.value)}`};
   const carregar=()=>{const c=S.clientes.find(x=>x.id===sel.value);txt.value=montarMsg(c);atualizarPrev();
-    document.getElementById("bv_msg").textContent=c&&!c.links?.drive?"Essa cliente ainda não tem link da pasta no Drive. Adicione na ficha dela para entrar na mensagem.":""};
+    const semEmail=!!c&&!String(c.email||"").trim();
+    document.getElementById("bv_msg").innerHTML=semEmail?`<span style="color:var(--neg,#A85C32);font-weight:600">Falta o e-mail desta cliente. Sem ele, ela não consegue entrar na Área da cliente. Cadastre na ficha dela antes de enviar a mensagem.</span>`:(c?`A cliente entra na Área da cliente com <b>${esc(String(c.email).trim().toLowerCase())}</b>. Confira se o e-mail está certo antes de enviar.`:"");
+    document.getElementById("bv_copy").disabled=semEmail;wa.style.pointerEvents=semEmail?"none":"";wa.style.opacity=semEmail?".45":"";wa.setAttribute("aria-disabled",semEmail?"true":"false")};
   sel.addEventListener("change",carregar);txt.addEventListener("input",atualizarPrev);
   if(S.extra)sel.value=S.extra;carregar();
   document.getElementById("bv_copy").addEventListener("click",()=>copiar(txt.value,txt));
@@ -1760,7 +1767,7 @@ function vAjustes(){
     <textarea id="cf_msgCobranca" style="min-height:150px">${esc(c.msgCobranca||MSG_COBRANCA)}</textarea>
     <div class="row" style="margin-top:8px"><button type="button" class="btn sm ghost" id="cf_reset2">Voltar ao texto original</button></div></fieldset>
   <fieldset class="panel"><legend>Modelo da mensagem de boas-vindas</legend>
-    <p class="small muted" style="margin:0 0 8px">Use {nome}, {diagnostico}, {pasta} e {reuniao}: o painel troca pelos dados de cada cliente.</p>
+    <p class="small muted" style="margin:0 0 8px">Use {nome}, {diagnostico}, {area} (link da Área da cliente com o e-mail dela) e {reuniao}: o painel troca pelos dados de cada cliente.</p>
     <textarea id="cf_msg" style="min-height:360px">${esc(c.msg||MSG_PADRAO)}</textarea>
     <div class="row" style="margin-top:8px"><button type="button" class="btn sm ghost" id="cf_reset">Voltar ao texto original</button></div></fieldset>
   <div class="row"><button class="btn primary">Salvar ajustes</button><span class="small muted" id="cf_msgok"></span></div></form>`;
