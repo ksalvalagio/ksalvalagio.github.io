@@ -720,7 +720,7 @@ async function puxarLeadsSite(btn){
 function msgWhatsLead(l){
   return `Oi, ${primeiroNome(l.nome)}! Aqui é a Kariny, da Kagio Mentoria Financeira. Recebi seu contato pelo site e queria combinar com você o melhor horário pra nossa conversa de diagnóstico. Pode ser essa semana?`;
 }
-function linkWhatsLead(l){const d=digits(l.telefone).replace(/^55/,"");return d?`https://wa.me/55${d}?text=${encodeURIComponent(msgWhatsLead(l))}`:""}
+function linkWhatsLead(l){const d=digits(l.telefone).replace(/^55/,"");return d?`https://api.whatsapp.com/send?phone=55${d}&text=${encodeURIComponent(msgWhatsLead(l))}`:""}
 function urgente(l){return ["Imediatamente","Nas próximas semanas"].includes(l.site?.urgencia)}
 
 /* ============ navegação ============ */
@@ -750,7 +750,7 @@ function opcoesClientes(extra){
 /* ============ COBRANÇAS ============ */
 function addDias(iso,n){const d=new Date(iso+"T12:00:00");d.setDate(d.getDate()+n);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`}
 function diasAte(iso){return Math.round((new Date(iso+"T12:00:00")-new Date(hojeISO()+"T12:00:00"))/86400000)}
-function linkWa(tel,txt){const d=digits(tel).replace(/^55/,"");return `https://wa.me/${d?"55"+d:""}?text=${encodeURIComponent(txt)}`}
+function linkWa(tel,txt){const d=digits(tel).replace(/^55/,"");return `https://api.whatsapp.com/send?${d?"phone=55"+d+"&":""}text=${encodeURIComponent(txt)}`}
 function cobrancasPendentes(){const lim=addDias(hojeISO(),3);return S.fin.filter(f=>f.tipo==="receita"&&!f.pago&&f.data&&f.data<=lim).sort((a,b)=>a.data.localeCompare(b.data))}
 function msgCobranca(f){const c=S.clientes.find(x=>x.id===f.clienteId);
   let t=(S.cfg.msgCobranca||MSG_COBRANCA).replace(/\{nome\}/g,primeiroNome(c?.nome)||"").replace(/\{valor\}/g,fmtBRL(num(f.valor))).replace(/\{vencimento\}/g,fmtData(f.data));
@@ -766,6 +766,13 @@ function cobrancasHtml(){
     <div class="row"><a class="btn sm" href="${esc(linkWa(c?.telefone,msgCobranca(f)))}" target="_blank" rel="noopener" onclick="marcarLembrete('${f.id}')">Cobrar no WhatsApp</a><button class="btn sm ghost" onclick="alternarPago('${f.id}')">Recebido ✓</button></div></div>`}).join("")}</div>`;
 }
 
+const FASES_CLI=["fase1","fase2","fase3"],ORDEM_FUNIL=["onboarding","fase1","fase2","fase3"];
+function confirmaVolta(c,nova){const a=ORDEM_FUNIL.indexOf(c.etapa),b=ORDEM_FUNIL.indexOf(nova);if(a<0||b<0||b>=a)return true;
+  return confirm(`Voltar ${c.nome} de ${ETAPAS[c.etapa].nome} para ${ETAPAS[nova].nome}?\n\nNada é apagado: os planos de ação, o checklist e os links continuam no card. Se ela voltar depois para ${ETAPAS[c.etapa].nome}, continua de onde parou (reunião ${c.reuniao||1}).`)}
+function posicaoAoMudar(c,nova){if(nova===c.etapa)return {};const pos={...(c.posicoes||{})};if(FASES_CLI.includes(c.etapa))pos[c.etapa]=c.reuniao||1;
+  const p={posicoes:pos};if(FASES_CLI.includes(nova))p.reuniao=pos[nova]||1;return p}
+function chavePos(etapa,r){return (FASES_CLI.indexOf(etapa||"fase1")+1)*100+(r||1)}
+function planoAnterior(c,etapa,r){const k=chavePos(etapa,r);const pl=(c.planos||[]).filter(p=>chavePos(p.etapa,p.reuniao)<k);return pl[pl.length-1]}
 /* ============ PLANOS DE AÇÃO ============ */
 function planosHtml(c){
   const pl=c.planos||[];
@@ -807,7 +814,7 @@ function abrirPlano(cid,idx,ctx){
   const planos=[...(c.planos||[])];const novo=idx==null;
   let p;
   if(novo){const emF=["fase1","fase2","fase3"].includes(c.etapa);const etapa=ctx?.etapa||(emF?c.etapa:"fase1");const r=ctx?.r||(emF?(c.reuniao||1):1);
-    const ant=planos[planos.length-1];
+    const ant=planoAnterior(c,etapa,r);
     p={n:planos.length+1,etapa,reuniao:r,tema:temaReuniao(etapa,r),data:hojeISO(),resumo:"",itens:(ant?.itens||[]).filter(i=>!i.ok&&i.t.trim()).map(i=>({t:i.t,ok:false}))};}
   else p=JSON.parse(JSON.stringify(planos[idx]));
   const d=document.getElementById("dlg");
@@ -870,7 +877,7 @@ function abrirPreparo(cid){
   const emF=["fase1","fase2","fase3"].includes(c.etapa);const etapa=emF?c.etapa:"fase1";const r=emF?(c.reuniao||1):1;
   const e=ETAPAS[etapa];const tema=temaReuniao(etapa,r);
   const pauta=PAUTAS[etapa==="fase1"?`fase1-${r}`:etapa]||[];
-  const ult=(c.planos||[])[(c.planos||[]).length-1];const pend=(ult?.itens||[]).filter(i=>!i.ok&&i.t.trim());const feitos=(ult?.itens||[]).filter(i=>i.ok);
+  const ult=planoAnterior(c,etapa,r);const pend=(ult?.itens||[]).filter(i=>!i.ok&&i.t.trim());const feitos=(ult?.itens||[]).filter(i=>i.ok);
   const prox=(S.cal.events||[]).map(ev=>({ev,c:clienteDoEvento(ev)})).find(x=>x.c?.id===c.id)?.ev;
   const meet=prox?.conferenceUrl||c.proxReuniao?.link||"";
   const quando=prox?.start?.dateTime?new Date(prox.start.dateTime):(c.proxReuniao?.quando?new Date(c.proxReuniao.quando+"T"+(c.proxReuniao.hora||"12:00")+":00"):null);
@@ -886,7 +893,7 @@ function abrirPreparo(cid){
       ${ult?`<p class="small muted" style="margin:4px 0 6px">${feitos.length} de ${ult.itens.length} sugestões concluídas${ult.pdfUrl?` · <a href="${esc(ult.pdfUrl)}" target="_blank" rel="noopener">PDF</a>`:""}${ult.canvaUrl?` · <a href="${esc(ult.canvaUrl)}" target="_blank" rel="noopener">Canva</a>`:""}</p>
         ${pend.length?`<p class="small" style="margin:0 0 4px"><b>Pendentes para conversar:</b></p><ul style="margin:0;padding-left:20px">${pend.map(i=>`<li>${esc(i.t)}</li>`).join("")}</ul>`:`<p class="small" style="margin:0">Tudo concluído 🎉</p>`}
         ${ult.resumo?`<p class="small muted" style="margin:8px 0 0"><b>Resumo da última reunião:</b> ${esc(ult.resumo)}</p>`:""}`
-      :`<p class="muted small" style="margin:4px 0 0">É a primeira reunião. Ainda não tem plano anterior.</p>`}</div>
+      :`<p class="muted small" style="margin:4px 0 0">${etapa==="fase1"&&r===1?"É a primeira reunião. ":""}Ainda não tem plano anterior.</p>`}</div>
     ${c.notas?`<div><h3>Anotações</h3><p class="small" style="margin:4px 0 0;white-space:pre-wrap">${esc(c.notas)}</p></div>`:""}
     <div><h3>Antes de começar</h3><div style="margin-top:6px">
       <label class="check"><input type="checkbox"><span>Conferir os lançamentos da cliente no sistema</span></label>
@@ -954,8 +961,9 @@ function ligarKanban(kind,col){
     cl.addEventListener("dragleave",e=>{if(!cl.contains(e.relatedTarget))cl.classList.remove("over")});
     cl.addEventListener("drop",async e=>{e.preventDefault();cl.classList.remove("over");const id=e.dataTransfer.getData("text/plain");const etapa=cl.dataset.col;
       const arr=kind==="clientes"?S.clientes:S.leads;const it=arr.find(x=>x.id===id);if(!it||it.etapa===etapa)return;
-      const patch={etapa};
-      if(kind==="clientes"&&["fase1","fase2","fase3"].includes(etapa)&&it.etapa!==etapa){patch.reuniao=1;if(etapa==="fase1"&&!it.inicio)patch.inicio=hojeISO()}
+      if(kind==="clientes"&&!confirmaVolta(it,etapa))return;
+      const patch=kind==="clientes"?{etapa,...posicaoAoMudar(it,etapa)}:{etapa};
+      if(kind==="clientes"&&etapa==="fase1"&&!it.inicio)patch.inicio=hojeISO();
       it.etapa=etapa;Object.assign(it,patch);render();await salvar(col,id,patch);
       if(kind==="clientes")moverPasta(it,etapa);
       if(kind==="leads"&&etapa==="fechou"&&!it.clienteId)toast("Abra o card para transformar em cliente");
@@ -1103,7 +1111,7 @@ function abrirCliente(id){
   d.querySelectorAll("[data-plano]").forEach(b=>b.addEventListener("click",()=>{d.close();abrirPlano(c.id,+b.dataset.plano)}));
   const passo=async delta=>{const tot=e.total;const antes={etapa:c.etapa,r:c.reuniao||1};let n=(c.reuniao||1)+delta;if(n<1)n=1;
     const patch={reuniao:n};
-    if(tot&&n>tot&&delta>0){const prox=c.etapa==="fase1"?"fase2":"fase3";patch.etapa=prox;patch.reuniao=1;toast(`Fase concluída. ${c.nome} foi para ${ETAPAS[prox].nome}`)}
+    if(tot&&n>tot&&delta>0){const prox=c.etapa==="fase1"?"fase2":"fase3";patch.etapa=prox;patch.posicoes={...(c.posicoes||{}),[c.etapa]:tot};patch.reuniao=(c.posicoes||{})[prox]||1;toast(`Fase concluída. ${c.nome} foi para ${ETAPAS[prox].nome}`)}
     Object.assign(c,patch);await salvar("clientes",c.id,patch);d.close();if(delta>0){toast("Reunião registrada. Monte o plano de ação dela.");abrirPlano(c.id,null,antes)}else abrirCliente(c.id)};
   d.querySelector("#cl_feita")?.addEventListener("click",()=>passo(1));
   d.querySelector("#cl_menos")?.addEventListener("click",()=>passo(-1));
@@ -1117,7 +1125,7 @@ function abrirCliente(id){
     if(document.getElementById("cl_contrato2"))dados.links.contrato2=val("cl_contrato2");
     if(document.getElementById("cl_pf1")){const pf={},pj={},t={};for(const k of [1,2,3]){pf["v"+k]=num(val("cl_pf"+k));pj["v"+k]=num(val("cl_pj"+k));t["v"+k]=pf["v"+k]+pj["v"+k]}
       Object.assign(dados,{valoresPF:pf,valoresPJ:pj,valores:t})}
-    if(!novo&&etapa!==c.etapa&&["fase1","fase2","fase3"].includes(etapa))dados.reuniao=1;
+    if(!novo&&etapa!==c.etapa){if(!confirmaVolta(c,etapa))return;Object.assign(dados,posicaoAoMudar(c,etapa))}
     if(etapa==="fase1"&&!dados.inicio)dados.inicio=hojeISO();
     d.close();
     if(novo){await criar("clientes",{...dados,reuniao:1,checklist:{}})}else{const mudou=etapa!==c.etapa;await salvar("clientes",id,dados);if(mudou)moverPasta({...c,...dados},etapa)}
@@ -1611,7 +1619,7 @@ pos.boasvindas=()=>{
   const sel=document.getElementById("bv_cli"),txt=document.getElementById("bv_txt"),prev=document.getElementById("bv_prev"),wa=document.getElementById("bv_wa");
   const atualizarPrev=()=>{prev.innerHTML=esc(txt.value).replace(/\*([^*\n]+)\*/g,"<b>$1</b>");
     const c=S.clientes.find(x=>x.id===sel.value);const tel=digits(c?.telefone).replace(/^55/,"");
-    wa.href=tel?`https://wa.me/55${tel}?text=${encodeURIComponent(txt.value)}`:`https://wa.me/?text=${encodeURIComponent(txt.value)}`};
+    wa.href=tel?`https://api.whatsapp.com/send?phone=55${tel}&text=${encodeURIComponent(txt.value)}`:`https://api.whatsapp.com/send?text=${encodeURIComponent(txt.value)}`};
   const carregar=()=>{const c=S.clientes.find(x=>x.id===sel.value);txt.value=montarMsg(c);atualizarPrev();
     const semEmail=!!c&&!String(c.email||"").trim();
     document.getElementById("bv_msg").innerHTML=semEmail?`<span style="color:var(--neg,#A85C32);font-weight:600">Falta o e-mail desta cliente. Sem ele, ela não consegue entrar na Área da cliente. Cadastre na ficha dela antes de enviar a mensagem.</span>`:(c?`A cliente entra na Área da cliente com <b>${esc(String(c.email).trim().toLowerCase())}</b>. Confira se o e-mail está certo antes de enviar.`:"");
