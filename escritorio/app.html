@@ -2097,7 +2097,11 @@ function venceRotina(r){
   if(r.freq==="semanal"){const d=new Date(h);const alvo=+r.dia||1;d.setDate(d.getDate()-((d.getDay()-alvo+7)%7));return d.toISOString().slice(0,10)}
   const dia=Math.min(28,Math.max(1,+r.dia||1));let d=new Date(h.getFullYear(),h.getMonth(),dia,12);if(d>h)d=new Date(h.getFullYear(),h.getMonth()-1,dia,12);return d.toISOString().slice(0,10);
 }
-function statusRotina(r){const v=venceRotina(r);if(r.ultima&&r.ultima>=v)return "feita";return v<hojeISO()?"atrasada":"hoje"}
+const isoLocal=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+function proximaRotina(r){const d=new Date(venceRotina(r)+"T12:00:00");if(r.freq==="diaria")d.setDate(d.getDate()+1);else if(r.freq==="semanal")d.setDate(d.getDate()+7);else d.setMonth(d.getMonth()+1);return isoLocal(d)}
+/* feita = já marcada desde a última data; hoje = vence hoje; emdia = criada depois da última data (ainda não venceu nenhuma vez); atrasada = passou da data sem marcar */
+function statusRotina(r){const v=venceRotina(r);const h=hojeISO();const criada=String(r.criadoEm||r.desde||"").slice(0,10);
+  if(r.ultima&&r.ultima>=v)return "feita";if(v===h)return "hoje";if(criada&&criada>v)return "emdia";return "atrasada"}
 function quandoRotina(r){return r.freq==="semanal"?`Toda ${DIAS_SEM[+r.dia||1]}${(+r.dia||1)===0||(+r.dia||1)===6?"":"-feira"}`.replace("Toda domingo-feira","Todo domingo").replace("Toda sábado","Todo sábado"):r.freq==="mensal"?`Todo dia ${r.dia||1}`:"Todo dia"}
 const SUGESTOES_ROT=[
   {t:"Conferir mensalidades vencidas e mandar lembrete",cat:"Financeiro",freq:"semanal",dia:1},
@@ -2108,13 +2112,14 @@ const SUGESTOES_ROT=[
   {t:"Pagar o acesso do sistema financeiro das clientes",cat:"Financeiro",freq:"mensal",dia:5}];
 VIEWS_EXTRA.rotinas=function(){
   const fil=S.filRot||"todas";const cats=["todas",...new Set(S.rotinas.map(r=>r.cat||"Outras"))];
-  const ord={atrasada:0,hoje:1,feita:2};
+  const ord={atrasada:0,hoje:1,emdia:2,feita:3};
   const lista=S.rotinas.filter(r=>fil==="todas"||(r.cat||"Outras")===fil).sort((a,b)=>ord[statusRotina(a)]-ord[statusRotina(b)]||String(a.t).localeCompare(b.t));
-  const chip={atrasada:'<span class="chip bad">atrasada</span>',hoje:'<span class="chip warn">para fazer</span>',feita:'<span class="chip ok">feita</span>'};
+  const prox=r=>{const p=proximaRotina(r);return `${fmtData(p).slice(0,5)} (${["dom","seg","ter","qua","qui","sex","sáb"][new Date(p+"T12:00:00").getDay()]})`};
+  const chipDe=(st,r)=>st==="atrasada"?'<span class="chip bad">atrasada</span>':st==="hoje"?'<span class="chip warn">para fazer hoje</span>':st==="feita"?`<span class="chip ok">feita · próxima ${prox(r)}</span>`:`<span class="chip">próxima ${prox(r)}</span>`;
   return `<div class="headrow"><div><h2>Rotinas</h2><p>As tarefas que se repetem. Marque quando fizer: na próxima vez, ela volta sozinha para a lista.</p></div><div class="row"><button class="btn primary" onclick="abrirRotina()">+ Nova rotina</button></div></div>
   ${!S.loaded.r?`<div class="panel muted">Carregando…</div>`:!S.rotinas.length?`<div class="panel"><p style="margin:0 0 10px">Você ainda não tem rotinas. Quer começar com algumas sugestões? Depois dá para editar ou apagar.</p><button class="btn" onclick="criarSugestoesRot()">Adicionar ${SUGESTOES_ROT.length} sugestões</button></div>`:`
   ${cats.length>2?`<div class="ac-abas">${cats.map(c=>`<button class="${fil===c?"on":""}" onclick="S.filRot='${esc(c)}';render()">${c==="todas"?"Todas":esc(c)}</button>`).join("")}</div>`:""}
-  <div class="list">${lista.map(r=>{const st=statusRotina(r);return `<div class="li ${st==="feita"?"rot-feita":""}"><input type="checkbox" class="rot-ck" ${st==="feita"?"checked":""} onchange="marcarRotina('${r.id}',this.checked)" aria-label="Feita"><div class="what"><div><b>${esc(r.t)}</b></div><div class="muted small">${quandoRotina(r)} · ${esc(r.cat||"Outras")}${r.ultima?` · última vez ${fmtData(r.ultima).slice(0,5)}`:""}</div></div>${chip[st]}<button class="btn sm ghost" onclick="abrirRotina('${r.id}')">Editar</button></div>`}).join("")}</div>`}`;
+  <div class="list">${lista.map(r=>{const st=statusRotina(r);return `<div class="li ${st==="feita"?"rot-feita":""}"><input type="checkbox" class="rot-ck" ${st==="feita"?"checked":""} onchange="marcarRotina('${r.id}',this.checked)" aria-label="Feita"><div class="what"><div><b>${esc(r.t)}</b></div><div class="muted small">${quandoRotina(r)} · ${esc(r.cat||"Outras")}${r.ultima?` · última vez ${fmtData(r.ultima).slice(0,5)}`:""}</div></div>${chipDe(st,r)}<button class="btn sm ghost" onclick="abrirRotina('${r.id}')">Editar</button></div>`}).join("")}</div>`}`;
 };
 async function marcarRotina(id,feita){const r=S.rotinas.find(x=>x.id===id);if(!r)return;const ultima=feita?hojeISO():(r.anterior||"");const p=feita?{ultima,anterior:r.ultima||""}:{ultima};Object.assign(r,p);render();await salvar("rotinas",id,p)}
 async function criarSugestoesRot(){for(const r of SUGESTOES_ROT)await criar("rotinas",{...r,ultima:""});toast("Rotinas criadas")}
@@ -2522,7 +2527,7 @@ function oQueFazerHtml(){
 }
 /* rotina fixa de revisão comercial às sextas (criada uma vez, com id fixo para não duplicar) */
 (async function(){for(let i=0;i<150&&!(S.loaded.r&&db);i++)await new Promise(r=>setTimeout(r,200));
-  if(db&&S.loaded.r&&!S.rotinas.some(r=>r.id==="revisao-comercial"))await salvar("rotinas","revisao-comercial",{t:"Revisão comercial da semana (Metas e resultados)",cat:"Comercial",freq:"semanal",dia:5,ultima:""})})();
+  if(db&&S.loaded.r&&!S.rotinas.some(r=>r.id==="revisao-comercial"))await salvar("rotinas","revisao-comercial",{t:"Revisão comercial da semana (Metas e resultados)",cat:"Comercial",freq:"semanal",dia:5,ultima:"",criadoEm:new Date().toISOString()})})();
 function abrirLeadRede(){abrirLead();setTimeout(()=>{const o=document.getElementById("ld_origem");if(o){o.value=REDE}},50)}
 const _metasEtapa2=VIEWS_EXTRA.metas;
 VIEWS_EXTRA.metas=function(){const h=_metasEtapa2();if(!S.loaded.c)return h;
