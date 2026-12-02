@@ -2750,6 +2750,16 @@ const _msgPorTipoOrig=msgPorTipo;
 msgPorTipo=function(tipo,c){if(tipo!=="avaliacao")return _msgPorTipoOrig(tipo,c);if(!c)return "";
   return `Oi, ${primeiroNome(c.nome)}! Tudo bem? 😊\n\nQueria muito saber como está sendo a mentoria para você. Deixei uma avaliação rapidinha (leva 1 minuto) na sua *Área da cliente*:\n${AREA_CLIENTE}\n\nSua opinião me ajuda a melhorar cada reunião. Obrigada! 💛`};
 
+/* Mensagem do plano de ação: avisa que o plano também está na Área da cliente (com o passo a passo no 1º plano) */
+const _msgPlanoOrig=msgPlano;
+msgPlano=function(c,p){const t=_msgPlanoOrig(c,p);const temItens=(p.itens||[]).some(i=>String(i.t||"").trim());if(!temItens)return t;
+  const primeiro=(c.planos||[]).length<=1||Number(p.n)===1;const email=String(c.email||"").trim().toLowerCase();
+  const area=primeiro
+    ?`*Seu plano também fica na sua Área da cliente:* ${AREA_CLIENTE}\n${email?`Para entrar, use o e-mail *${email}*: chega um link de acesso na hora, sem senha. `:""}Lá você vê as sugestões e pode marcar cada uma conforme for colocando em prática. Se preferir, também pode me contar por aqui mesmo, do jeito que for mais fácil para você.`
+    :`Ele também está na sua Área da cliente (${AREA_CLIENTE}), para você ir marcando o que já fez. Ou, se preferir, me conta por aqui. 😉`;
+  const fim="Qualquer dúvida, é só me chamar por aqui. Vai no seu ritmo! 💙";
+  return t.includes(fim)?t.replace(fim,area+"\n\n"+fim):t+"\n\n"+area};
+
 /* ---------- Ajustes: backup, agendamento ---------- */
 const _ajustesOrig=vAjustes;
 VIEWS_EXTRA.ajustes=function(){const h=_ajustesOrig();const c=S.cfg;
