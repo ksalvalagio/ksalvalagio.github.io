@@ -1295,13 +1295,13 @@ function vContratos(){
       <label class="f">CPF<input id="ct_cpf" inputmode="numeric"></label>
       <label class="f">E-mail<input id="ct_email" type="email"></label>
       <label class="f">Celular<input id="ct_tel" inputmode="tel"></label>
-      <label class="f full" id="wr_end">Endereço completo<input id="ct_end" placeholder="Rua, nº, bairro, cidade/UF, CEP"></label></div></fieldset>
+      <label class="f" id="wr_cep">CEP<input id="ct_cep" inputmode="numeric" placeholder="00000-000" data-cep="ct_end" autocomplete="off"><small class="small muted" id="ct_cep_msg" aria-live="polite"></small></label><label class="f full" id="wr_end">Endereço completo<input id="ct_end" placeholder="Digite o CEP acima ou preencha: rua, nº, bairro, cidade/UF, CEP"></label></div></fieldset>
     <fieldset id="fs_pj"><legend>Empresa</legend><div class="form">
       <label class="f full">Razão social<input id="ct_razao"></label>
       <label class="f">CNPJ<input id="ct_cnpj" autocapitalize="characters" placeholder="00.000.000/0000-00"></label>
       <label class="f">E-mail da empresa<input id="ct_emailpj" type="email" placeholder="se vazio, usa o da pessoa"></label>
       <label class="f">Celular da empresa<input id="ct_telpj" inputmode="tel" placeholder="se vazio, usa o da pessoa"></label>
-      <label class="f full">Endereço da sede<input id="ct_endpj"></label></div>
+      <label class="f">CEP da sede<input id="ct_ceppj" inputmode="numeric" placeholder="00000-000" data-cep="ct_endpj" autocomplete="off"><small class="small muted" id="ct_ceppj_msg" aria-live="polite"></small></label><label class="f full">Endereço da sede<input id="ct_endpj" placeholder="Digite o CEP acima ou preencha: rua, nº, bairro, cidade/UF, CEP"></label></div>
       <p class="small muted" id="ct_repinfo" style="margin:8px 0 0">Representante legal da empresa: a pessoa física preenchida acima.</p></fieldset>
     <fieldset id="fs_val"><legend>Valores</legend><div id="ct_valbox"></div></fieldset>
     <fieldset><legend>Pagamento</legend><div class="form">
@@ -1361,7 +1361,7 @@ pos.contratos=()=>{
     else box.innerHTML=margemHtml(margemCalc(t==="PF"?lv.v.v1:0,t==="PJ"?lv.v.v1:0,1),1,"Margem na Fase 1 (por mês)")};
   const ajustar=()=>{const t=tipo();const c=S.clientes.find(x=>x.id===sel.value);
     document.getElementById("fs_pj").hidden=t==="PF";
-    document.getElementById("wr_end").hidden=t==="PJ";
+    document.getElementById("wr_end").hidden=document.getElementById("wr_cep").hidden=t==="PJ";
     document.getElementById("lg_pf").textContent=t==="PJ"?"Representante legal":"Pessoa física";
     document.getElementById("ct_repinfo").hidden=t!=="PFPJ";
     document.getElementById("ct_modelo").textContent=t==="PF"?"1 contrato: Planejamento Financeiro Pessoal, sem as cláusulas 3.5 e 5.3."
@@ -2493,6 +2493,31 @@ document.addEventListener("change",e=>{if(e.target instanceof HTMLSelectElement)
 const _renderMasc=render;render=function(){_renderMasc();mascararTela()};
 new MutationObserver(()=>{const d=document.getElementById("dlg");if(d?.open)mascararTela()}).observe(document.getElementById("dlg"),{childList:true});
 render();
+</script>
+
+<script>
+/* ===== CEP: digita o CEP e o endereço vem da base dos Correios (ViaCEP, gratuito) (12/2026) ===== */
+const fmtCEP=v=>{const d=String(v||"").replace(/\D/g,"").slice(0,8);return d.length>5?d.slice(0,5)+"-"+d.slice(5):d};
+async function buscarCEP(el){
+  const d=el.value.replace(/\D/g,"");const alvo=document.getElementById(el.dataset.cep);const msg=document.getElementById(el.id+"_msg");
+  const say=(t,erro)=>{if(msg){msg.textContent=t;msg.style.color=erro?"var(--bad)":""}};
+  if(d.length!==8||!alvo)return;
+  if(el.dataset.ult===d)return;el.dataset.ult=d;say("Buscando o endereço…");
+  try{
+    const r=await fetch(`https://viacep.com.br/ws/${d}/json/`);const j=await r.json();
+    if(!r.ok||j.erro){say("CEP não encontrado. Confira o número ou preencha o endereço à mão.",true);return}
+    const cidade=`${j.localidade}/${j.uf}`;const cep=`CEP ${fmtCEP(d)}`;
+    let txt,pos;
+    if(j.logradouro){const ini=`${j.logradouro}, nº `;txt=`${ini}, ${j.bairro?j.bairro+", ":""}${cidade}, ${cep}`;pos=ini.length}
+    else{txt=`Rua , nº , ${cidade}, ${cep}`;pos=4}
+    alvo.value=txt;alvo.dispatchEvent(new Event("input",{bubbles:true}));
+    say(j.logradouro?"Endereço encontrado. Complete o número (e o complemento, se houver) e confira com o que a cliente mandou.":"Esse CEP é da cidade inteira: preencha a rua, o número e o bairro.",false);
+    alvo.focus();try{alvo.setSelectionRange(pos,pos)}catch(e){}
+  }catch(e){console.error(e);say("Não consegui consultar o CEP agora. Preencha o endereço à mão.",true)}
+}
+document.addEventListener("input",e=>{const el=e.target;if(!(el instanceof HTMLInputElement)||!el.dataset.cep)return;
+  const f=fmtCEP(el.value);if(f!==el.value&&!(e.inputType||"").startsWith("delete"))el.value=f;
+  if(el.value.replace(/\D/g,"").length===8)buscarCEP(el);else{delete el.dataset.ult;const m=document.getElementById(el.id+"_msg");if(m)m.textContent=""}});
 </script>
 
 </body></html>
