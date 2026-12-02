@@ -2577,6 +2577,13 @@ pos.boasvindas=()=>{
   document.getElementById("bv_ok").addEventListener("click",async()=>{const c=S.clientes.find(x=>x.id===sel.value);if(!c){toast("Escolha a cliente");return}
     await salvar("clientes",c.id,{checklist:{...(c.checklist||{}),boasVindas:true}});toast("Marcado no checklist de "+primeiroNome(c.nome))});
 };
+/* Bolinha do Quadro de clientes: só quem tem algo para fazer (02/12/2026)
+   = onboarding com item do checklist desmarcado + cliente ativa sem a próxima reunião marcada */
+function clientesComPendencia(){
+  return S.clientes.filter(c=>c.etapa==="onboarding"?checklistDe(c).some(([k])=>!c.checklist?.[k]):["fase1","fase2","fase3"].includes(c.etapa)&&!proximaReuniao(c));
+}
+const _pendMenu=pendenciasEsc;
+pendenciasEsc=function(){const p=_pendMenu();p.clientes=[clientesComPendencia().length,false];return p};
 /* Ordem do menu pedida pela Kariny (02/12/2026): grupos nesta ordem e itens de cada grupo em ordem alfabética */
 (function(){const ach=k=>MENU_ESC.find(m=>m.tab===k||m.g===k);
   const ordem=["inicio","Comercial","Operação","metas","Financeiro","Marketing","ajustes"].map(ach).filter(Boolean);
