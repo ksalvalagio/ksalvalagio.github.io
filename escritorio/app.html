@@ -402,7 +402,7 @@ async function iniciarDb(){
   sub("financeiro","f",v=>S.fin=v);
   db.doc("config/geral").onSnapshot(s=>{if(s.exists){S.cfg={...CFG_PADRAO,...s.data()}}const primeira=!S.cfgOk;S.cfgOk=true;if(primeira&&!document.getElementById("dlg").open)render();else aoMudarDados("cfg")},()=>{S.cfgOk=true});
 }
-const TABS_LISTA=["inicio","vendas","clientes","financeiro","acompanhamento","todas","rotinas","metas"];
+const TABS_LISTA=["inicio","vendas","clientes","financeiro","acompanhamento","todas","rotinas","metas","calendario"];
 document.getElementById("dlg").addEventListener("close",()=>{if(TABS_LISTA.includes(S.tab))setTimeout(render,0)});
 function aoMudarDados(qual){
   if(S.loaded.c&&mcp&&!contratosVerificados)setTimeout(verificarContratosPendentes,1500);
@@ -1864,7 +1864,7 @@ pos.ajustes=()=>{
 };
 
 /* ============ início ============ */
-try{const t=localStorage.getItem("kagio-tab");if(t&&["inicio","vendas","clientes","agenda","contratos","boasvindas","financeiro","ajustes","acompanhamento","todas","rotinas","metas"].includes(t))S.tab=t}catch(e){}
+try{const t=localStorage.getItem("kagio-tab");if(t&&["inicio","vendas","clientes","agenda","contratos","boasvindas","financeiro","ajustes","acompanhamento","todas","rotinas","metas","calendario"].includes(t))S.tab=t}catch(e){}
 render();
 iniciarDb();
 iniciarAgenda();
@@ -2274,6 +2274,89 @@ VIEWS_EXTRA.contratos=function(){
   setTimeout(()=>atualizarAssinaturas(false),300);
   return h+painelAssinaturas();
 };
+render();
+</script>
+
+<script>
+/* ===== Etapa 4 (12/2026): Calendário de conteúdo dentro do escritório =====
+   Coleção "conteudos": {data:"AAAA-MM-DD", hora, formato, titulo, pilar, status, pendencia, link}
+   config/marketing: {resumo, pendencia, atualizadoEm}. O chat de marketing grava pelo banco.mjs. */
+S.conteudos=[];S.loaded.ct=false;S.mktCfg={};
+const ST_CONT={ideia:["","Ideia"],planejado:["","Planejado"],roteiro:["warn","Roteiro"],gravar:["warn","Gravar"],arte:["warn","Arte"],depende:["bad","Depende de você"],pronto:["ok","Pronto, falta agendar"],agendado:["ok","Agendado"],publicado:["ok","Publicado"],cancelado:["","Cancelado"]};
+const FORMATOS=["Reels","Carrossel","Post","Stories","YouTube","Podcast","Live","Outro"];
+const CAL_COMPLETO=typeof MKT_CALENDARIO==="string"?MKT_CALENDARIO:"https://claude.ai/artifact/5DgDiUvpwfjS4uqS8QLnod";
+const isoDia=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const somaDias=(iso,n)=>{const d=new Date(iso+"T12:00:00");d.setDate(d.getDate()+n);return isoDia(d)};
+const precisaDela=x=>x.status==="depende"||!!String(x.pendencia||"").trim()&&!["publicado","agendado","cancelado"].includes(x.status);
+function chipCont(st){const s=ST_CONT[st]||["",st||"—"];return `<span class="chip ${s[0]}">${esc(s[1])}</span>`}
+function linhaCont(x){const d=new Date(x.data+"T12:00:00");
+  return `<div class="li ${x.status==="cancelado"?"rot-feita":""}"><div class="when">${pad(d.getDate())}/${pad(d.getMonth()+1)}<div class="muted small" style="font-weight:500">${["dom","seg","ter","qua","qui","sex","sáb"][d.getDay()]}${x.hora?" · "+esc(x.hora):""}</div></div>
+   <div class="what"><div><b>${esc(x.titulo||"(sem título)")}</b></div><div class="chips" style="margin-top:3px"><span class="chip">${esc(x.formato||"")}</span>${x.pilar?`<span class="chip">${esc(x.pilar)}</span>`:""}${chipCont(x.status)}</div>${precisaDela(x)&&x.pendencia?`<div class="small" style="margin-top:4px;color:var(--bad)">Depende de você: ${esc(x.pendencia)}</div>`:""}</div>
+   ${x.link&&/^https:\/\//.test(x.link)?`<a class="btn sm" href="${esc(x.link)}" target="_blank" rel="noopener">Abrir</a>`:""}<button class="btn sm ghost" onclick="abrirConteudo('${x.id}')">Editar</button></div>`}
+VIEWS_EXTRA.calendario=function(){
+  const hoje=hojeISO();const ref=S.mesCal||hoje.slice(0,7);
+  const [y,mo]=ref.split("-").map(Number);const ant=`${mo===1?y-1:y}-${pad(mo===1?12:mo-1)}`,prox=`${mo===12?y+1:y}-${pad(mo===12?1:mo+1)}`;
+  const doMes=S.conteudos.filter(x=>(x.data||"").startsWith(ref)).sort((a,b)=>(a.data+(a.hora||"")).localeCompare(b.data+(b.hora||"")));
+  const semana=S.conteudos.filter(x=>x.data>=hoje&&x.data<=somaDias(hoje,6));
+  const prontos=semana.filter(x=>["pronto","agendado","publicado"].includes(x.status)).length;
+  const prod=semana.filter(x=>["roteiro","gravar","arte","ideia","planejado"].includes(x.status)).length;
+  const dela=S.conteudos.filter(x=>x.data>=somaDias(hoje,-3)&&x.data<=somaDias(hoje,10)&&precisaDela(x));
+  const semanas={};doMes.forEach(x=>{const d=new Date(x.data+"T12:00:00");const seg=new Date(d);seg.setDate(d.getDate()-((d.getDay()+6)%7));const k=isoDia(seg);(semanas[k]=semanas[k]||[]).push(x)});
+  const m=S.mktCfg||{};
+  return `<div class="headrow"><div><h2>Calendário de conteúdo</h2><p>O que sai em cada dia, em que pé está e o que depende de você. O roteiro, a legenda e as artes ficam no calendário completo.</p></div>
+    <div class="row"><a class="btn" href="${esc(CAL_COMPLETO)}" target="_blank" rel="noopener">Abrir calendário completo</a><button class="btn primary" onclick="abrirConteudo()">+ Novo conteúdo</button></div></div>
+  ${!S.loaded.ct?`<div class="panel muted">Carregando…</div>`:`
+  <div class="tiles"><div class="tile"><span class="v num">${prontos}</span><span class="l">prontos ou publicados nos próximos 7 dias</span></div><div class="tile"><span class="v num">${prod}</span><span class="l">em produção nos próximos 7 dias</span></div><div class="tile"><span class="v num" style="${dela.length?"color:var(--bad)":""}">${dela.length}</span><span class="l">dependem de você</span></div></div>
+  ${m.resumo?`<section class="panel"><h3 style="margin:0 0 4px">Resumo da semana</h3><p style="margin:0">${esc(m.resumo)}</p>${m.atualizadoEm?`<p class="small muted" style="margin:6px 0 0">Atualizado pelo chat de marketing em ${esc(m.atualizadoEm)}.</p>`:""}</section>`:""}
+  ${dela.length||m.pendencia?`<div class="banner"><b>Depende de você:</b> ${esc(m.pendencia||dela.map(x=>`${fmtData(x.data).slice(0,5)} ${x.titulo}${x.pendencia?" ("+x.pendencia+")":""}`).join(" · "))}</div>`:""}
+  <div class="row" style="align-items:center"><button class="btn sm" onclick="S.mesCal='${ant}';render()">‹ ${MESES[+ant.slice(5)-1]}</button><h3 style="margin:0 8px">${MESES[mo-1]} de ${y}</h3><button class="btn sm" onclick="S.mesCal='${prox}';render()">${MESES[+prox.slice(5)-1]} ›</button>${ref!==hoje.slice(0,7)?`<button class="btn sm ghost" onclick="S.mesCal='';render()">Hoje</button>`:""}</div>
+  ${doMes.length?Object.entries(semanas).map(([k,l])=>`<section><h3 style="margin:6px 0 8px;font-size:14px;color:var(--muted)">Semana de ${fmtData(k).slice(0,5)}</h3><div class="list">${l.map(linhaCont).join("")}</div></section>`).join("")
+   :`<div class="panel muted">Nada planejado para ${MESES[mo-1].toLowerCase()} ainda. Peça ao chat de marketing para montar o mês, ou clique em <b>+ Novo conteúdo</b>.</div>`}`}`;
+};
+function abrirConteudo(id){
+  const x=id?S.conteudos.find(c=>c.id===id):{data:hojeISO(),hora:"",formato:"Reels",titulo:"",pilar:"",status:"ideia",pendencia:"",link:""};if(!x)return;
+  const d=document.getElementById("dlg");
+  d.innerHTML=`<form method="dialog" id="fCo"><div class="dlg-h"><div><span class="eyebrow">Calendário de conteúdo</span><h2>${id?"Editar conteúdo":"Novo conteúdo"}</h2></div><button class="btn ghost sm" value="x" formnovalidate>Fechar</button></div>
+  <div class="dlg-b"><div class="form">
+    <label class="f full">Título / tema<input id="co_t" required value="${esc(x.titulo)}"></label>
+    <label class="f">Data<input id="co_d" type="date" value="${esc(x.data)}"></label>
+    <label class="f">Horário<input id="co_h" type="time" value="${esc(x.hora||"")}"></label>
+    <label class="f">Formato<select id="co_f">${FORMATOS.map(f=>`<option ${f===x.formato?"selected":""}>${f}</option>`).join("")}</select></label>
+    <label class="f">Status<select id="co_s">${Object.entries(ST_CONT).map(([k,v])=>`<option value="${k}" ${k===x.status?"selected":""}>${v[1]}</option>`).join("")}</select></label>
+    <label class="f">Pilar<input id="co_p" value="${esc(x.pilar||"")}" placeholder="ex.: Eu vs. meu dinheiro"></label>
+    <label class="f full">Depende de você (opcional)<input id="co_pe" value="${esc(x.pendencia||"")}" placeholder="ex.: escolher a foto da capa"></label>
+    <label class="f full">Link (opcional)<input id="co_l" type="url" value="${esc(x.link||"")}" placeholder="https://…"></label>
+  </div></div>
+  <div class="dlg-f">${id?`<button type="button" class="btn ghost" id="co_del">Excluir</button>`:""}<span style="flex:1"></span><button class="btn primary" value="ok">Salvar</button></div></form>`;
+  const del=d.querySelector("#co_del");if(del)del.addEventListener("click",async()=>{if(del.dataset.c){d.close();await apagar("conteudos",id);toast("Conteúdo excluído")}else{del.dataset.c=1;del.textContent="Clique de novo para excluir"}});
+  d.querySelector("#fCo").addEventListener("submit",async ev=>{if(ev.submitter?.value!=="ok")return;ev.preventDefault();
+    const v=k=>d.querySelector("#"+k).value.trim();if(!v("co_t")){toast("Escreva o título");return}
+    const dados={titulo:v("co_t"),data:v("co_d")||hojeISO(),hora:v("co_h"),formato:v("co_f"),status:v("co_s"),pilar:v("co_p"),pendencia:v("co_pe"),link:v("co_l")};d.close();
+    if(id)await salvar("conteudos",id,dados);else await criar("conteudos",dados);toast("Conteúdo salvo")});
+  d.showModal();
+}
+/* Card do Início: usa o calendário do banco; se ainda estiver vazio, cai na planilha antiga */
+const _mktCardOriginal=typeof marketingHtml==="function"?marketingHtml:null;
+marketingHtml=function(){
+  if(!S.conteudos.length)return _mktCardOriginal?_mktCardOriginal():"";
+  const hoje=hojeISO();const l=S.conteudos.filter(x=>x.data>=hoje&&x.data<=somaDias(hoje,6)&&x.status!=="cancelado").sort((a,b)=>(a.data+(a.hora||"")).localeCompare(b.data+(b.hora||"")));
+  const dela=l.filter(precisaDela);
+  return `<section class="panel"><div class="headrow" style="margin-bottom:6px"><h3>Marketing da semana</h3><button class="btn sm ghost" onclick="irPara('calendario')">Ver calendário</button></div>
+   ${S.mktCfg?.resumo?`<p style="margin:0 0 8px">${esc(S.mktCfg.resumo)}</p>`:""}
+   ${l.length?`<div class="list">${l.map(linhaCont).join("")}</div>`:`<p class="small muted" style="margin:0">Nada programado para os próximos 7 dias.</p>`}
+   ${dela.length?`<div class="banner small" style="margin-top:10px"><b>Depende de você:</b> ${esc(dela.map(x=>x.pendencia||x.titulo).join(" · "))}</div>`:""}</section>`;
+};
+(async function assinarConteudos(){
+  for(let i=0;i<100&&!db;i++)await new Promise(r=>setTimeout(r,100));
+  if(!db){S.loaded.ct=true;return}
+  const re=()=>{if(["calendario","inicio"].includes(S.tab)&&!document.getElementById("dlg").open)render();else desenharMenu()};
+  db.collection("conteudos").onSnapshot(snap=>{S.conteudos=snap.docs.map(d=>({id:d.id,...d.data()}));S.loaded.ct=true;re()},err=>{console.error(err);S.loaded.ct=true});
+  db.doc("config/marketing").onSnapshot(s=>{S.mktCfg=s.exists?s.data():{};re()},err=>console.error(err));
+})();
+MENU_ESC.splice(MENU_ESC.findIndex(m=>m.tab==="ajustes"),0,{g:"Marketing",ic:"mkt",itens:[["calendario","Calendário de conteúdo"]]});
+ICON_ESC.mkt='<path d="M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M17 9a4 4 0 0 1 0 6"/>';
+const _pendEtapa2=pendenciasEsc;
+pendenciasEsc=function(){const p=_pendEtapa2();const h=hojeISO();p.calendario=[S.conteudos.filter(x=>x.data>=somaDias(h,-3)&&x.data<=somaDias(h,10)&&precisaDela(x)).length,true];return p};
 render();
 </script>
 
