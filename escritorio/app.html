@@ -89,6 +89,18 @@ button[aria-current="page"] .bola:not(.verm){background:#111827;color:#F3D9A8}
 .pc-tot b{font-size:22px}.pc-tot small{font-size:13px;color:var(--muted);font-weight:600}
 tr.pc-agora td{background:var(--gold-soft);font-weight:600}
 tr.pc-passou td{opacity:.65}
+.pc-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.pc-card{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--bg)}
+.pc-card.pc-rev{border-color:var(--accent);background:var(--gold-soft)}
+.pc-card-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+.pc-bar{margin:8px 0}
+.pc-bar-t{display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px}
+.pc-revbox{margin-top:10px;border-top:1px dashed var(--accent);padding-top:8px;display:flex;flex-direction:column;gap:3px;font-size:13px}
+.pc-hist{display:flex;gap:8px;flex-wrap:wrap}
+.pc-h{border:1px solid var(--line);border-left:4px solid var(--line);border-radius:10px;padding:6px 10px;display:flex;flex-direction:column;font-size:12.5px;min-width:130px;background:var(--surface)}
+.pc-h.ok{border-left-color:var(--ok)}.pc-h.warn{border-left-color:var(--accent)}.pc-h.bad{border-left-color:#E2735F}
+.pc-h em{font-style:normal;color:var(--muted)}
+.pc-ano{margin-top:12px}.pc-ano summary{cursor:pointer;font-weight:600;font-size:14px}
 @media (max-width:700px){.pc-tot{grid-template-columns:repeat(2,1fr)}.oqf-i{flex-wrap:wrap}}
 </style>
 <style>
@@ -2047,7 +2059,7 @@ function cardAcomp(c){
       <div><span>Próxima reunião</span>${prox?esc(prox):`<em>sem data</em>`}</div>
       <div><span>Mensalidade</span>${esc(m.txt)} ${m.chip}</div>
       <div><span>Plano de ação</span>${ult?`nº ${ult.n} · ${tot&&ok===tot?"tudo feito 🎉":`${ok} de ${tot} feitos`}`:`<em>nenhum ainda</em>`}</div>
-      <div><span>Contrato</span>${meses!=null?`mês ${meses+1} · desde ${fmtData(c.inicio).slice(3)}`:`<em>sem início</em>`}</div>
+      <div><span>Contrato</span>${!c.inicio?`<em>sem início</em>`:c.inicio>hojeISO()?`começa em ${fmtData(c.inicio)}`:`mês ${meses+1} · desde ${fmtData(c.inicio).slice(3)}`}</div>
     </div>
     <div class="row"><button class="btn sm" onclick="abrirCliente('${c.id}')">Abrir ficha</button><button class="btn sm" onclick="abrirPreparo('${c.id}')">Preparar reunião</button>${tel?`<a class="btn sm" href="https://wa.me/55${tel}" target="_blank" rel="noopener">WhatsApp</a>`:""}</div>
   </article>`;
@@ -2069,7 +2081,7 @@ VIEWS_EXTRA.todas=function(){
   return `<div class="headrow"><div><h2>Todas as clientes</h2><p>Todo mundo que já passou pela mentoria, inclusive quem concluiu ou desistiu. Clique para abrir a ficha completa.</p></div></div>
   <div class="ac-abas">${Object.entries(NOMES_GR).map(([k,v])=>`<button class="${fil===k?"on":""}" onclick="S.filTodas='${k}';render()">${v} (${k==="todas"?lista.length:lista.filter(c=>grupoDe(c)===k).length})</button>`).join("")}</div>
   ${ver.length?`<div class="list">${ver.map(c=>{const g=grupoDe(c);const e=ETAPAS[c.etapa]||{};
-    const quando=c.inicio?`desde ${fmtData(c.inicio).slice(3)}`:c.criadoEm?`cadastrada em ${fmtData(c.criadoEm.slice(0,10))}`:"";
+    const quando=c.inicio?(c.inicio>hojeISO()?`a partir de ${fmtData(c.inicio).slice(3)}`:`desde ${fmtData(c.inicio).slice(3)}`):c.criadoEm?`cadastrada em ${fmtData(c.criadoEm.slice(0,10))}`:"";
     const nota=String(c.notas||"").split("\n")[0].slice(0,90);
     return `<div class="li" style="cursor:pointer" onclick="abrirCliente('${c.id}')"><div class="ac-av">${esc(iniciais(c.nome))}</div><div class="what"><div><b>${esc(c.nome)}</b></div><div class="muted small">${esc(e.nome||c.etapa||"")}${ATIVAS_FASE.includes(c.etapa)?` · reunião ${c.reuniao||1}`:""}${quando?" · "+quando:""}${g!=="ativa"&&nota?" · "+esc(nota):""}</div></div><span class="chip ${CHIP_GR[g][0]}">${CHIP_GR[g][1]}</span></div>`}).join("")}</div>`
   :`<div class="panel muted">Ninguém aqui ainda.</div>`}`;
@@ -2450,27 +2462,67 @@ function linhasPlano(){
   const mensais=FOCOS_2027.map(([m,foco])=>[`2027-${m}-01`,fimMes(m),foco,`${a.fech} ${a.fech===1?"cliente nova":"clientes novas"} · ${a.diag} diagnósticos · ${a.conversas} conversas`,{fech:a.fech,diag:a.diag,conversas:a.conversas},true]);
   return [...PLANO_COM.semanas,...mensais];
 }
+/* ---- Plano comercial: meta semanal de atividade (o que depende de você) + meta mensal de fechamento ---- */
+const DIA_MS=86400000;
+function segundaDe(iso){const d=new Date(iso+"T12:00:00");d.setDate(d.getDate()-((d.getDay()+6)%7));return isoDia(d)}
+function alvoSemana(seg){
+  const row=PLANO_COM.semanas.find(w=>seg>=w[0]&&seg<=w[1]);
+  if(row){const sem=Math.max(1,Math.round(((new Date(row[1]+"T12:00:00")-new Date(row[0]+"T12:00:00"))/DIA_MS+1)/7));const a=row[4];
+    return {conversas:a.conversas?Math.ceil(a.conversas/sem):5,diag:a.diag?Math.ceil(a.diag/sem):2,foco:row[2]}}
+  const a=alvosMes();const m=seg.slice(5,7);const f=(FOCOS_2027.find(x=>x[0]===m)||[])[1]||"Conversas novas, diagnósticos e follow-up";
+  return {conversas:Math.max(1,Math.ceil(a.conversas/4.3)),diag:Math.max(1,Math.ceil(a.diag/4.3)),foco:f};
+}
+function statusAtiv(n,alvo,acabou,diaSem){
+  const r=Math.min(n.conversas/alvo.conversas,n.diag/alvo.diag);
+  if(r>=1)return ["ok","batida ✓"];
+  if(acabou)return r>=.8?["warn","quase (80%+)"]:["bad","não bateu"];
+  const esp=diaSem/7;return r>=esp*.9?["ok","no ritmo"]:r>=esp*.5?["warn","um pouco abaixo"]:["bad","atrasada"];
+}
+function barraMeta(rot,n,alvo){const p=Math.min(100,alvo?n/alvo*100:0);return `<div class="pc-bar"><div class="pc-bar-t"><span>${rot}</span><b class="num">${n} / ${alvo}</b></div><div class="mt-tr"><i style="width:${p}%;${p>=100?"background:var(--ok)":""}"></i></div></div>`}
+function planoComercialHtml(){
+  const h=hojeISO();const seg=segundaDe(h);const dom=somaDias(seg,6);const diaSem=((new Date(h+"T12:00:00").getDay()+6)%7)+1;
+  const alvo=alvoSemana(seg);const n=numsPeriodo(seg,dom);const st=statusAtiv(n,alvo,false,diaSem);
+  const proxAlvo=alvoSemana(somaDias(seg,7));
+  const meta=Math.max(1,num(S.cfg.metaClientes)||2);const mes=h.slice(0,7);const d=new Date(h+"T12:00:00");const diasMes=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
+  const fase1=h<="2027-01-31";
+  const fMes=numsPeriodo(mes+"-01",mes+"-"+pad(diasMes));
+  const alvoMesFech=fase1?3:meta;const fechConta=fase1?numsPeriodo(PLANO_COM.semanas[0][0],"2027-01-31").fech:fMes.fech;
+  const tempo=fase1?(new Date(h+"T12:00:00")-new Date("2026-11-30T12:00:00"))/(new Date("2027-01-31T12:00:00")-new Date("2026-11-30T12:00:00")):d.getDate()/diasMes;
+  const stMes=fechConta>=alvoMesFech?["ok","meta batida 🎉"]:tempo>=2/3&&fechConta<alvoMesFech*2/3?["bad","atrasada"]:tempo>=1/3&&fechConta<alvoMesFech/3?["warn","um pouco abaixo"]:["ok","no ritmo"];
+  const revisao=diaSem>=5;
+  /* últimas 4 semanas */
+  const hist=[1,2,3,4].map(k=>{const s0=somaDias(seg,-7*k);const a=alvoSemana(s0);const nn=numsPeriodo(s0,somaDias(s0,6));return {s0,a,nn,st:statusAtiv(nn,a,true,7)}}).filter(x=>x.s0>=PLANO_COM.semanas[0][0]);
+  /* meses */
+  const linhas=linhasPlano();
+  const passados=linhas.filter(w=>w[5]&&w[1]<h);
+  return `<h3 style="margin:18px 0 8px">Plano comercial</h3>
+   <div class="pc-cards">
+    <div class="pc-card ${revisao?"pc-rev":""}"><div class="pc-card-h"><b>${revisao?"Revisão de sexta · ":""}Esta semana</b><span class="chip ${st[0]}">${st[1]}</span></div>
+     <p class="small muted" style="margin:0 0 8px">${fmtData(seg).slice(0,5)} a ${fmtData(dom).slice(0,5)} · ${7-diaSem?`faltam ${7-diaSem} ${7-diaSem===1?"dia":"dias"}`:"último dia"}</p>
+     ${barraMeta("Conversas iniciadas",n.conversas,alvo.conversas)}${barraMeta("Diagnósticos marcados",n.diag,alvo.diag)}
+     <p class="small" style="margin:8px 0 0"><b>Foco:</b> ${esc(alvo.foco)}</p>
+     ${revisao?`<div class="pc-revbox"><b>Revisão da semana</b><span>${n.conversas} conversas · ${n.diag} diagnósticos · ${n.prop} propostas · ${n.fech} fechamentos.</span><span><b>Próxima semana:</b> ${esc(proxAlvo.foco)} (${proxAlvo.conversas} conversas e ${proxAlvo.diag} diagnósticos).</span></div>`:""}</div>
+    <div class="pc-card"><div class="pc-card-h"><b>${fase1?"Meta até 31/01":`Fechamentos de ${MESES[d.getMonth()].toLowerCase()}`}</b><span class="chip ${stMes[0]}">${stMes[1]}</span></div>
+     <p class="small muted" style="margin:0 0 8px">${fase1?"3 clientes novas de 30/11 a 31/01":`meta de ${meta} por mês (Ajustes)`} · marcos: 1/3 do caminho até ${fase1?"o fim de dezembro":"o dia 10"}, 2/3 até ${fase1?"meados de janeiro":"o dia 20"}</p>
+     ${barraMeta("Clientes fechadas",fechConta,alvoMesFech)}
+     ${fase1?barraMeta("Diagnósticos (desde 30/11)",numsPeriodo(PLANO_COM.semanas[0][0],"2027-01-31").diag,10)+barraMeta("Conversas (desde 30/11)",numsPeriodo(PLANO_COM.semanas[0][0],"2027-01-31").conversas,30):barraMeta("Diagnósticos no mês",fMes.diag,alvosMes().diag)}</div>
+   </div>
+   ${hist.length?`<p class="small muted" style="margin:12px 0 4px">Semanas anteriores</p><div class="pc-hist">${hist.map(x=>`<div class="pc-h ${x.st[0]}"><b>${fmtData(x.s0).slice(0,5)}</b><span>${x.nn.conversas}/${x.a.conversas} conv. · ${x.nn.diag}/${x.a.diag} diag.</span><em>${x.st[1]}</em></div>`).join("")}</div>`:""}
+   ${passados.length?`<p class="small muted" style="margin:12px 0 4px">Meses anteriores</p><div class="pc-hist">${passados.map(w=>{const nn=numsPeriodo(w[0],w[1]);const ok=nn.fech>=w[4].fech;return `<div class="pc-h ${ok?"ok":"bad"}"><b>${MESES[+w[0].slice(5,7)-1].slice(0,3)}</b><span>${nn.fech}/${w[4].fech} fechadas</span><em>${ok?"batida ✓":"não bateu"}</em></div>`}).join("")}</div>`:""}
+   <details class="pc-ano"><summary>Ver o plano do ano todo</summary>
+    <div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Período</th><th>Foco</th><th>Meta</th></tr></thead><tbody>${linhas.map(w=>`<tr class="${h>=w[0]&&h<=w[1]?"pc-agora":h>w[1]?"pc-passou":""}"><td>${w[5]?MESES[+w[0].slice(5,7)-1]+" de 2027":`${fmtData(w[0]).slice(0,5)} a ${fmtData(w[1]).slice(0,5)}`}</td><td>${esc(w[2])}</td><td>${esc(w[3])}</td></tr>`).join("")}</tbody></table></div></details>
+   <p class="small muted" style="margin:8px 0 0">A meta da semana mede o que depende de você (conversas iniciadas e diagnósticos marcados) e vai de segunda a domingo: bateu se chegou no número até domingo. Os fechamentos contam até o último dia do mês, no mês em que o contrato foi assinado. Conversas = leads cadastrados em Vendas; diagnósticos = leads que entraram na etapa "Conversa de diagnóstico".</p>`;
+}
 function oQueFazerHtml(){
-  const h=hojeISO();const linhas=linhasPlano();const a=alvosMes();
-  const atual=linhas.find(w=>h>=w[0]&&h<=w[1]);
-  const fase1=h<=PLANO_COM.semanas[PLANO_COM.semanas.length-1][1];
-  const tot=fase1?numsPeriodo(PLANO_COM.semanas[0][0],"2027-01-31"):atual?numsPeriodo(atual[0],atual[1]):null;
-  const alvoTot=fase1?{conversas:30,diag:10,fech:3}:atual?atual[4]:null;
   const sug=sugestoesEsc();
-  const rotulo=w=>w[5]?MESES[+w[0].slice(5,7)-1]+" de 2027":`${fmtData(w[0]).slice(0,5)} a ${fmtData(w[1]).slice(0,5)}`;
-  const linhaPlano=w=>{const n=numsPeriodo(w[0],w[1]);const passou=h>w[1],agora=w===atual;const alvo=w[4];
-    const ok=(alvo.diag==null||n.diag>=alvo.diag)&&(alvo.fech==null||n.fech>=alvo.fech)&&(alvo.conversas==null||n.conversas>=alvo.conversas);
-    const feito=w[5]?`${n.fech} fech. · ${n.diag} diag. · ${n.conversas} conv.`:alvo.fech!=null?`${n.fech} fechada${n.fech===1?"":"s"}`:`${n.diag} diag.${alvo.conversas?` · ${n.conversas} conv.`:""}`;
-    return `<tr class="${agora?"pc-agora":""}${passou&&!agora?" pc-passou":""}"><td>${rotulo(w)}</td><td>${esc(w[2])}</td><td>${esc(w[3])}</td><td class="num">${feito}</td><td>${passou||agora?(ok?'<span class="chip ok">ok</span>':passou?'<span class="chip bad">ficou abaixo</span>':'<span class="chip warn">em andamento</span>'):'<span class="chip">depois</span>'}</td></tr>`};
-  return `<section class="panel"><div class="headrow" style="margin-bottom:6px"><div><h3 style="margin:0">O que fazer agora</h3><p class="small muted" style="margin:2px 0 0">Sugestões a partir dos seus números, mais o plano comercial: <b>${fase1?esc(PLANO_COM.meta):`${a.fech} ${a.fech===1?"cliente nova":"clientes novas"} por mês`}</b>.</p></div></div>
+  return `<section class="panel"><div class="headrow" style="margin-bottom:6px"><div><h3 style="margin:0">O que fazer agora</h3><p class="small muted" style="margin:2px 0 0">Sugestões a partir dos seus números e o plano comercial da semana e do mês.</p></div></div>
    <div class="oqf">${sug.map(x=>`<div class="oqf-i ${x.urg===0?"urg":""}"><div class="oqf-ic">${x.ic}</div><div class="oqf-t"><b>${x.t}</b><span>${x.por}</span></div>${x.btn?`<button class="btn sm" onclick="${x.btn[1]==="novoRede"?"abrirLeadRede()":`irPara('${x.btn[1]}')`}">${x.btn[0]}</button>`:""}</div>`).join("")}</div>
-   ${h<=PLANO_COM.fim?`<h3 style="margin:18px 0 8px">Plano comercial até dezembro de 2027</h3>
-   ${tot?`<p class="small muted" style="margin:0 0 6px">${fase1?"Total de 30/11 a 31/01":`Este mês (${MESES[+h.slice(5,7)-1].toLowerCase()})`}</p>
-   <div class="pc-tot"><div><span>Conversas</span><b class="num">${tot.conversas}<small> / ${alvoTot.conversas}</small></b></div><div><span>Diagnósticos</span><b class="num">${tot.diag}<small> / ${alvoTot.diag}</small></b></div><div><span>Propostas</span><b class="num">${tot.prop}</b></div><div><span>Fechadas</span><b class="num">${tot.fech}<small> / ${alvoTot.fech}</small></b></div></div>`:""}
-   <div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Período</th><th>Foco</th><th>Meta</th><th>Feito</th><th></th></tr></thead><tbody>${linhas.map(linhaPlano).join("")}</tbody></table></div>
-   <p class="small muted" style="margin:8px 0 0">De fevereiro em diante, as metas de cada mês saem da sua meta em Ajustes (${a.fech} por mês) e ${a.real?"das suas taxas reais de conversão":"de uma conversão estimada de 1 em 3 (troca sozinha pelas suas taxas reais quando houver uns 4 leads decididos)"}. Conversas = leads cadastrados em Vendas; diagnósticos = leads que entraram na etapa "Conversa de diagnóstico". Vale bloquear de 4 a 5 horas por semana na agenda para isso.</p>`:""}
+   ${hojeISO()<=PLANO_COM.fim?planoComercialHtml():""}
   </section>`;
 }
+/* rotina fixa de revisão comercial às sextas (criada uma vez, com id fixo para não duplicar) */
+(async function(){for(let i=0;i<150&&!(S.loaded.r&&db);i++)await new Promise(r=>setTimeout(r,200));
+  if(db&&S.loaded.r&&!S.rotinas.some(r=>r.id==="revisao-comercial"))await salvar("rotinas","revisao-comercial",{t:"Revisão comercial da semana (Metas e resultados)",cat:"Comercial",freq:"semanal",dia:5,ultima:""})})();
 function abrirLeadRede(){abrirLead();setTimeout(()=>{const o=document.getElementById("ld_origem");if(o){o.value=REDE}},50)}
 const _metasEtapa2=VIEWS_EXTRA.metas;
 VIEWS_EXTRA.metas=function(){const h=_metasEtapa2();if(!S.loaded.c)return h;
