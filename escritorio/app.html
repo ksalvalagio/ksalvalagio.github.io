@@ -1268,7 +1268,7 @@ async function agendar(e){
 function vContratos(){
   const c=S.extra&&S.clientes.find(x=>x.id===S.extra)||null;
   const t=c?.tipo||"PF";
-  return `<div class="headrow"><div><h2>Contratos</h2><p>Escolha o tipo, preencha os dados e baixe o PDF. No combo saem 2 contratos, um Pessoal e um Empresarial, cada um com a sua cobrança. Depois é só subir no Autentique: a cliente assina primeiro e você em seguida.</p></div>
+  return `<div class="headrow"><div><h2>Contratos</h2><p>Escolha o tipo, preencha os dados e baixe o PDF. No combo saem 2 contratos, um Pessoal e um Empresarial, cada um com a sua cobrança. Clique em <b>Enviar para assinatura</b>: o contrato vai direto para o Autentique, a cliente assina primeiro e você em seguida. Quando todo mundo assinar, o PDF assinado vai sozinho para a pasta 01 - CONTRATO.</p></div>
     <a class="btn" href="${esc(S.cfg.linkAutentique||"https://painel.autentique.com.br")}" target="_blank" rel="noopener">Abrir Autentique</a></div>
   <form id="fCt" class="panel" style="display:flex;flex-direction:column;gap:16px">
     <div class="form"><label class="f full">Cliente<select id="ct_cli" data-clientes="novo">${opcoesClientes("novo")}</select></label></div>
@@ -1828,7 +1828,7 @@ function vAjustes(){
   <fieldset class="panel"><legend>Links</legend><div class="form">
     ${inp("linkDiagnostico","Diagnóstico financeiro online",c.linkDiagnostico,"","url",true)}
     ${inp("linkDrive","Pasta de clientes no Drive",c.linkDrive,"https://drive.google.com/…","url",true)}
-    ${inp("linkAutentique","Autentique",c.linkAutentique,"","url",true)}</div>
+    ${inp("linkAutentique","Autentique",c.linkAutentique,"","url",true)}<label class="f full">Envio de contratos pelo Autentique<select id="cf_autentiqueTeste"><option value="sim" ${c.autentiqueTeste!=="nao"?"selected":""}>Modo teste (não vale como assinatura; use para experimentar)</option><option value="nao" ${c.autentiqueTeste==="nao"?"selected":""}>Valendo (assinatura de verdade)</option></select></label></div>
     <div class="row" style="margin-top:10px">${[["linkDrive","Drive"],["linkAutentique","Autentique"],["linkDiagnostico","Diagnóstico"]].filter(([k])=>c[k]).map(([k,n])=>`<a class="btn sm" href="${esc(c[k])}" target="_blank" rel="noopener">${n}</a>`).join("")}</div></fieldset>
   <fieldset class="panel"><legend>Área da cliente: sistema financeiro</legend>
     <p class="small muted" style="margin:0 0 8px">O botão "Abrir o sistema financeiro" da área da cliente usa estes links: no Android abre o app pela Play Store, no iPhone pela App Store e no computador abre a versão web. Se a ficha da cliente tiver um link próprio em "Painel financeiro / plataforma", ele vale no lugar do link web.</p><div class="form">
@@ -1858,7 +1858,7 @@ pos.ajustes=()=>{
   document.getElementById("cf_reset3").addEventListener("click",()=>{document.getElementById("cf_msgLembrete").value=MSG_LEMBRETE});
   document.getElementById("cf_reset2").addEventListener("click",()=>{document.getElementById("cf_msgCobranca").value=MSG_COBRANCA});
   document.getElementById("fCf").addEventListener("submit",async e=>{e.preventDefault();
-    const k=["metaClientes","diaPag","forma","linkDiagnostico","linkDrive","linkNotion","linkAutentique","msg","ctPix","msgCobranca","msgLembrete","indicacoes","linkSistemaWeb","linkSistemaAndroid","linkSistemaIOS"];
+    const k=["metaClientes","diaPag","forma","linkDiagnostico","linkDrive","linkNotion","linkAutentique","autentiqueTeste","msg","ctPix","msgCobranca","msgLembrete","indicacoes","linkSistemaWeb","linkSistemaAndroid","linkSistemaIOS"];
     const dados={};k.forEach(x=>dados[x]=val("cf_"+x));["v1","v2","v3","pj1","pj2","pj3","cb1","cb2","cb3","custoAcesso","aliquota","duracao"].forEach(x=>dados[x]=num(val("cf_"+x)));
     S.cfg={...S.cfg,...dados};const ok=await salvar("config","geral",dados);document.getElementById("cf_msgok").textContent=ok?"Ajustes salvos.":"";if(ok)toast("Ajustes salvos")});
 };
@@ -2171,6 +2171,109 @@ ICON_ESC.alvo='<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><ci
 MENU_ESC.find(m=>m.g==="Operação").itens=[["acompanhamento","Acompanhamento"],["clientes","Quadro de clientes"],["todas","Todas as clientes"],["contratos","Contratos"],["agenda","Agenda"],["rotinas","Rotinas"],["boasvindas","Mensagens prontas"]];
 const _pendOriginal=pendenciasEsc;
 pendenciasEsc=function(){const p=_pendOriginal();const at=S.rotinas.filter(r=>statusRotina(r)==="atrasada").length;p.rotinas=[at,true];return p};
+render();
+</script>
+
+<script>
+/* ===== Etapa 3 (12/2026): contrato direto para o Autentique ===== */
+const EMAIL_KARINY="contato@kagiocont.com.br";
+const autTeste=()=>S.cfg.autentiqueTeste!=="nao";
+async function mcpEsc(){return mcp||(await window.claude?.use?.("mcp").catch(()=>null))}
+function blobB64(blob){return new Promise((ok,erro)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(",")[1]);r.onerror=erro;r.readAsDataURL(blob)})}
+
+async function enviarAutentique(){
+  const f=document.getElementById("fCt");const msg=document.getElementById("ct_msg");const btn=document.getElementById("ct_aut");
+  const tipo=f.querySelector("input[name=ct_tipo]:checked").value;
+  const {docs,faltando,lv}=dadosContrato(tipo);
+  if(faltando.length){msg.innerHTML=`Para enviar para assinatura, preencha antes: <b>${esc(faltando.join(", "))}</b>.`;return}
+  const nome=g0(val("ct_nome"));const email=g0(val("ct_email"));
+  if(!/^\S+@\S+\.\S+$/.test(email)){msg.textContent="Preencha o e-mail da cliente: é para ele que o Autentique manda o link de assinatura.";return}
+  if(!window.jspdf){msg.textContent="O gerador de PDF não carregou. Recarregue a página.";return}
+  const m=await mcpEsc();if(!m){msg.textContent="A ponte com o Google não respondeu. Recarregue o escritório.";return}
+  const teste=autTeste();
+  if(!confirm(`${teste?"MODO TESTE (não vale como assinatura de verdade)\n\n":""}Enviar ${docs.length===2?"os 2 contratos":"o contrato"} para assinatura no Autentique?\n\nAssinam, nesta ordem:\n1. ${nome} (${email})\n2. Você (${EMAIL_KARINY})\n\nO Autentique manda o link por e-mail para a ${primeiroNome(nome)}.`))return;
+  btn.disabled=true;msg.textContent="Montando o PDF…";
+  try{
+    const cid=await registrarContrato(tipo,lv);
+    const novos=[];
+    for(const d of docs){
+      const mo=MODELOS[d.m];const blob=montarPDF(mo,d.v,d.combo);
+      const quem=d.m==="PJ"?g0(val("ct_razao")):nome;
+      const nomeDoc=`${mo.arquivo}${d.combo?" (Combo)":""} - ${quem||"cliente"}`;
+      const emailDoc=d.m==="PJ"?(g0(val("ct_emailpj"))||email):email;
+      msg.textContent=docs.length>1?`Enviando ${novos.length+1} de ${docs.length} para o Autentique…`:"Enviando para o Autentique…";
+      const r=await m.callTool("Autentique","enviar",{nome:nomeDoc,pdfBase64:await blobB64(blob),teste,
+        signatarios:[{name:nome,email:emailDoc},{name:"Kariny Salvalagio",email:EMAIL_KARINY}],
+        mensagem:`Oi, ${primeiroNome(nome)}! Segue o contrato da Mentoria Financeira para você assinar. Qualquer dúvida, é só me chamar. Kariny`});
+      novos.push({id:r.payload.id,nome:nomeDoc,tipo:d.m,combo:!!d.combo,enviadoEm:hojeISO(),teste,status:"enviado"});
+    }
+    if(cid){const c=S.clientes.find(x=>x.id===cid);const ck={...(c?.checklist||{}),contratoEnviado:true};
+      await salvar("clientes",cid,{autentique:[...(c?.autentique||[]),...novos],checklist:ck})}
+    msg.innerHTML=`${novos.length===2?"Os 2 contratos foram enviados":"Contrato enviado"} para assinatura${teste?" <b>(modo teste)</b>":""}. A ${esc(primeiroNome(nome))} recebe o link por e-mail; acompanhe aqui embaixo.`;
+    render();
+  }catch(err){console.error(err);msg.textContent="Não consegui enviar: "+(err?.message||err?.code||err)}
+  finally{btn.disabled=false}
+}
+
+const AUT_ST={enviado:["warn","Aguardando assinatura"],assinado:["ok","Assinado ✓"],guardado:["ok","Assinado e guardado ✓"],recusado:["bad","Recusado"]};
+function envios(){return S.clientes.flatMap(c=>(c.autentique||[]).map((a,i)=>({c,a,i}))).sort((x,y)=>String(y.a.enviadoEm).localeCompare(x.a.enviadoEm))}
+function painelAssinaturas(){
+  const l=envios();if(!l.length)return "";
+  return `<section class="panel"><div class="headrow" style="margin-bottom:6px"><h3>Contratos enviados para assinatura</h3><button class="btn sm" onclick="atualizarAssinaturas(true)">Atualizar status</button></div>
+   <div class="list">${l.slice(0,30).map(({c,a,i})=>{const st=AUT_ST[a.status]||AUT_ST.enviado;
+     return `<div class="li"><div class="what"><div><b>${esc(a.nome)}</b>${a.teste?' <span class="chip">teste</span>':""}</div><div class="muted small">enviado em ${fmtData(a.enviadoEm)}${a.detalhe?" · "+esc(a.detalhe):""}</div></div>
+      <span class="chip ${st[0]}">${st[1]}</span>
+      ${a.arquivo?`<a class="btn sm" href="${esc(a.arquivo)}" target="_blank" rel="noopener">PDF assinado</a>`:a.status==="assinado"?`<button class="btn sm" onclick="guardarAssinado('${c.id}',${i})">Guardar na pasta</button>`:""}
+      <a class="btn sm ghost" href="https://painel.autentique.com.br/documentos/${esc(a.id)}" target="_blank" rel="noopener">Ver no Autentique</a></div>`}).join("")}</div>
+   <p class="small muted" id="aut_msg" style="margin:8px 0 0">${autTeste()?"Modo teste ligado (Ajustes › Autentique): os envios não valem como assinatura de verdade.":"Quando todo mundo assinar, o PDF assinado vai sozinho para a pasta 01 - CONTRATO da cliente."}</p></section>`;
+}
+let autChecado=0,autRodando=false;
+async function atualizarAssinaturas(forcar){
+  if(autRodando)return;if(!forcar&&Date.now()-autChecado<5*60*1000)return;
+  const pend=envios().filter(x=>["enviado","assinado"].includes(x.a.status));if(!pend.length)return;
+  const m=await mcpEsc();if(!m)return;autRodando=true;autChecado=Date.now();
+  const say=t=>{const el=document.getElementById("aut_msg");if(el)el.textContent=t};
+  if(forcar)say("Conferindo no Autentique…");
+  try{
+    for(const {c,a,i} of pend){
+      let st;try{st=(await m.callTool("Autentique","status",{id:a.id})).payload}catch(e){console.error(e);continue}
+      const rec=st.assinaturas.find(s=>s.recusou);
+      const faltam=st.assinaturas.filter(s=>!s.assinou).map(s=>primeiroNome(s.nome)||s.email);
+      const lista=[...(c.autentique||[])];
+      lista[i]={...a,status:rec?"recusado":st.todos?(a.status==="guardado"?"guardado":"assinado"):"enviado",detalhe:rec?`${primeiroNome(rec.nome)} recusou: ${rec.recusou}`:st.todos?"todos assinaram":`falta: ${faltam.join(", ")}`};
+      c.autentique=lista;await salvar("clientes",c.id,{autentique:lista});
+    }
+    for(const c of S.clientes){const l=c.autentique||[];if(!l.length)continue;
+      const reais=l.filter(a=>!a.teste);
+      const assin=reais.length&&reais.every(a=>["assinado","guardado"].includes(a.status));
+      if(assin&&!c.checklist?.contratoAssinado){
+        const ck={...(c.checklist||{}),contratoAssinado:true};if(c.tipo==="PFPJ"){ck.contratoAssinadoPF=true;ck.contratoAssinadoPJ=true}
+        c.checklist=ck;await salvar("clientes",c.id,{checklist:ck});toast(`Contrato da ${primeiroNome(c.nome)} assinado! 🎉`)}
+      for(let i=0;i<l.length;i++)if(l[i].status==="assinado"&&!l[i].teste)await guardarAssinado(c.id,i,true);
+    }
+    if(forcar)say("Status atualizado.");
+  }finally{autRodando=false;if(S.tab==="contratos"&&!document.getElementById("dlg").open)render()}
+}
+async function guardarAssinado(cid,i,silencioso){
+  const m=await mcpEsc();let c=S.clientes.find(x=>x.id===cid);if(!m||!c)return;
+  const say=t=>{const el=document.getElementById("aut_msg");if(el)el.textContent=t};
+  if(!c.drive?.sub?.contrato){say("Criando a pasta da cliente no Drive…");await ativarCliente(cid,null);c=S.clientes.find(x=>x.id===cid)}
+  if(!c?.drive?.sub?.contrato){if(!silencioso)say("Não achei a pasta 01 - CONTRATO da cliente. Crie a pasta na ficha dela e tente de novo.");return}
+  const a=(c.autentique||[])[i];if(!a)return;
+  try{say("Guardando o PDF assinado na pasta…");
+    const r=(await m.callTool("Autentique","guardar",{id:a.id,pastaId:c.drive.sub.contrato,nomeArquivo:a.nome})).payload;
+    const lista=[...(c.autentique||[])];lista[i]={...a,status:"guardado",arquivo:r.url};c.autentique=lista;
+    const ck={...(c.checklist||{})};const links={...(c.links||{})};if(!links.contrato)links.contrato=r.url;else if(c.tipo==="PFPJ"&&!links.contrato2&&links.contrato!==r.url)links.contrato2=r.url;
+    await salvar("clientes",cid,{autentique:lista,links,checklist:ck});say(`PDF assinado guardado em 01 - CONTRATO (${r.nome}).`);
+  }catch(err){console.error(err);say("Não consegui guardar o PDF assinado: "+(err?.message||err))}
+}
+VIEWS_EXTRA.contratos=function(){
+  let h=vContratos();
+  h=h.replace('<button class="btn primary" id="ct_btn">Baixar contrato em PDF</button>',
+    `<button type="button" class="btn primary" id="ct_aut" onclick="enviarAutentique()">Enviar para assinatura${autTeste()?" (teste)":""}</button><button class="btn" id="ct_btn">Só baixar o PDF</button>`);
+  setTimeout(()=>atualizarAssinaturas(false),300);
+  return h+painelAssinaturas();
+};
 render();
 </script>
 
