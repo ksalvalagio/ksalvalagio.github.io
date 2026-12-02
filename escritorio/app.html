@@ -117,6 +117,22 @@ body.menu-aberto .fab-lead{display:none}
 </style>
 <style>
 .depo-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px;margin-top:10px}
+.tw-card{background:#fff;color:#0F1419;border:1px solid #E1E8ED;border-radius:16px;padding:20px 22px;box-shadow:var(--shadow)}
+.tw-h{display:flex;gap:12px;align-items:center;margin-bottom:14px}
+.tw-av{width:48px;height:48px;border-radius:50%;object-fit:cover;flex:none}
+.tw-ini{width:48px;height:48px;border-radius:50%;flex:none;background:#F3EADB;color:#7E6034;font-weight:800;font-size:17px;display:flex;align-items:center;justify-content:center}
+.tw-card .tw-txt{font-size:16px}
+.depo-grade{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.dp-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:26px 22px 22px;text-align:center;display:flex;flex-direction:column;align-items:center;height:100%;box-sizing:border-box}
+.dp-ini{width:64px;height:64px;border-radius:50%;background:var(--gold-soft);color:var(--link);font-weight:800;font-size:20px;display:flex;align-items:center;justify-content:center;border:3px solid var(--surface);box-shadow:0 0 0 2px var(--accent);margin-bottom:16px}
+.dp-txt{font-size:15px;line-height:1.55;margin:0 0 18px;flex:1;color:var(--ink)}
+.dp-q{color:var(--accent);font-size:20px;font-weight:800;line-height:0}
+.dp-nome{font-weight:800;color:var(--link);font-size:16px}
+.dp-sub{color:var(--muted);font-size:13px;margin-top:2px}
+.depo-wrap{display:flex;flex-direction:column}
+.tw-h b{display:block;font-size:16px}.tw-h span{color:#536471;font-size:14px}
+.tw-txt{margin:0 0 12px;line-height:1.45;white-space:pre-wrap}
+.tw-autor{color:#536471;font-size:14px}
 .depo-card{aspect-ratio:4/5;background:#111827;color:#F2EFEA;border-radius:14px;padding:28px 26px;position:relative;display:flex;flex-direction:column;box-shadow:var(--shadow);outline:1.5px solid #B08D57;outline-offset:-12px;overflow:hidden}
 .depo-aspas{font:700 90px/0.8 Figtree,sans-serif;color:#B08D57;margin-bottom:6px}
 .depo-txt{font-size:16px;line-height:1.5;margin:0;flex:1;overflow:hidden}
@@ -131,7 +147,7 @@ body.menu-aberto .fab-lead{display:none}
 <meta name="robots" content="noindex, nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <script>window.__ponte=new Promise(function(r){window.__ponteOk=r});window.claude={use:function(n){return window.__ponte.then(function(api){return api(n)})}};</script>
-<script type="module" src="/escritorio/ponte.js?v=202612021901"></script>
+<script type="module" src="/escritorio/ponte.js?v=202612021923"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
@@ -2810,47 +2826,45 @@ VIEWS_EXTRA.plano=function(){
 
 /* ---------- Depoimentos ---------- */
 const nomeDepo=c=>primeiroNome(c.nome);
+const iniciaisDepo=n=>{const p=String(n||"").trim().split(/\s+/).filter(Boolean);return ((p[0]||"?")[0]+(p.length>1?p[p.length-1][0]:"")).toUpperCase()};
 function depoimentos(){return avaliacoesTodas().filter(a=>String(a.comentario||"").trim()).sort((a,b)=>String(b.data).localeCompare(String(a.data)))}
 function estrelas(n){const e=Math.round(num(n)/2);return "★".repeat(e)+"☆".repeat(5-e)}
 VIEWS_EXTRA.depoimentos=function(){
   const todas=avaliacoesTodas();const dep=depoimentos();const ok=dep.filter(a=>a.autoriza),nao=dep.filter(a=>!a.autoriza);
   const media=todas.length?(todas.reduce((s,a)=>s+num(a.nota),0)/todas.length).toFixed(1).replace(".",","):"—";
-  return `<div class="headrow"><div><h2>Depoimentos</h2><p>O que as clientes escreveram na avaliação de fim de fase. Os que ela autorizou viram card pronto para publicar.</p></div></div>
+  return `<div class="headrow"><div><h2>Depoimentos</h2><p>O que as clientes escreveram na avaliação de fim de fase. Os que ela autorizou a usar como depoimento aparecem em quadrinhos.</p></div></div>
   <div class="tiles"><div class="tile"><span class="v num">${media}</span><span class="l">nota média (0 a 10)</span></div><div class="tile"><span class="v num">${todas.length}</span><span class="l">${todas.length===1?"avaliação recebida":"avaliações recebidas"}</span></div><div class="tile"><span class="v num">${ok.length}</span><span class="l">${ok.length===1?"depoimento autorizado":"depoimentos autorizados"}</span></div></div>
   ${!todas.length?`<div class="panel muted">Ainda não chegou nenhuma avaliação. Elas são liberadas sozinhas quando a cliente termina uma fase, ou pelo botão "Pedir avaliação" no Acompanhamento.</div>`:""}
-  ${ok.length?`<h3 style="margin:6px 0 0">Prontos para publicar</h3><div class="depo-grade">${ok.map((a,i)=>`
-    <div class="depo-wrap"><div class="depo-card" id="depo-${i}">
-      <div class="depo-aspas">“</div>
-      <p class="depo-txt" style="font-size:${a.comentario.length<90?24:a.comentario.length<180?19:a.comentario.length<300?16:14}px">${esc(a.comentario)}</p>
-      <div class="depo-est">${estrelas(a.nota)}</div>
-      <div class="depo-nome">${esc(nomeDepo(a.c))}</div>
-      <div class="depo-sub">Cliente da Mentoria Financeira · ${esc(ETAPAS[a.fase]?.nome||"")}</div>
-      <div class="depo-marca"><b>KAGIO</b><span>@ksalvalagio</span></div>
+  ${ok.length?`<h3 style="margin:6px 0 0">Autorizados como depoimento</h3><div class="depo-grade">${ok.map((a,i)=>`
+    <div class="depo-wrap"><div class="dp-card" id="depo-${i}">
+      <div class="dp-ini">${esc(iniciaisDepo(a.c.nome))}</div>
+      <p class="dp-txt">"${esc(String(a.comentario).trim())}"</p>
+      <div class="dp-nome">${esc(String(a.c.nome||"").trim())}</div>
+      <div class="dp-sub">Cliente da Mentoria Financeira</div>
     </div>
-    <div class="row" style="margin-top:8px"><button class="btn sm primary" onclick="baixarDepoimento(${i})">Baixar imagem</button><button class="btn sm" onclick="copiarDepoimento(${i})">Copiar texto</button><span class="small muted">${fmtData(a.data)} · nota ${esc(a.nota)}</span></div></div>`).join("")}</div>`:""}
+    <div class="row" style="margin-top:8px"><button class="btn sm" onclick="copiarDepoimento(${i})">Copiar texto</button><span class="small muted">${fmtData(a.data)} · nota ${esc(a.nota)}</span></div></div>`).join("")}</div>`:""}
   ${nao.length?`<section class="panel"><h3>Comentários sem autorização para publicar</h3><p class="small muted" style="margin:0 0 8px">Só para você: servem para melhorar a mentoria.</p><div class="list">${nao.map(a=>`<div class="li"><div class="when"><b style="font-size:20px">${esc(a.nota)}</b><div class="muted small">/10</div></div><div class="what"><div><b>${esc(a.c.nome)}</b> <span class="muted small">· ${esc(ETAPAS[a.fase]?.nome||a.fase)} · ${fmtData(a.data)}</span></div><div class="small" style="margin-top:3px">"${esc(a.comentario)}"</div></div></div>`).join("")}</div></section>`:""}
   ${todas.filter(a=>!String(a.comentario||"").trim()).length?`<p class="small muted">${todas.filter(a=>!String(a.comentario||"").trim()).length} avaliação(ões) só com nota, sem comentário.</p>`:""}`;
 };
-function copiarDepoimento(i){const a=depoimentos().filter(x=>x.autoriza)[i];if(!a)return;copiar(`"${a.comentario}"\n\n${nomeDepo(a.c)}, cliente da Mentoria Financeira`)}
-/* Imagem 1080x1350 (formato de post do Instagram), desenhada no navegador com a fonte Figtree */
+function copiarDepoimento(i){const a=depoimentos().filter(x=>x.autoriza)[i];if(!a)return;copiar(`"${String(a.comentario).trim()}"\n\n${String(a.c.nome||"").trim()}, cliente da Mentoria Financeira`)}
+/* Imagem 1080x1350 (post do Instagram) no estilo "print de tweet": foto, nome e @ em cima, a citação e o nome da cliente */
+function carregarImg(src){return new Promise((ok,erro)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=erro;im.src=src})}
 async function baixarDepoimento(i){
   const a=depoimentos().filter(x=>x.autoriza)[i];if(!a)return;
   try{await document.fonts.load("700 40px Figtree");await document.fonts.load("400 40px Figtree")}catch(e){}
-  const W=1080,H=1350,cv=document.createElement("canvas");cv.width=W;cv.height=H;const g=cv.getContext("2d");
-  g.fillStyle="#111827";g.fillRect(0,0,W,H);
-  g.strokeStyle="#B08D57";g.lineWidth=3;g.strokeRect(60,60,W-120,H-120);
-  g.fillStyle="#B08D57";g.font="700 260px Figtree, sans-serif";g.fillText("“",110,330);
-  const txt=String(a.comentario).trim();let tam=txt.length>320?40:txt.length>200?46:txt.length>110?54:62;
+  let av=null;try{av=await carregarImg("/assets/avatar-kariny.jpg")}catch(e){}
+  const W=1080,H=1350,M=110,cv=document.createElement("canvas");cv.width=W;cv.height=H;const g=cv.getContext("2d");
+  g.fillStyle="#FFFFFF";g.fillRect(0,0,W,H);
+  const txt="“"+String(a.comentario).trim()+"”";
   const linhas=(t,max)=>{const out=[];let l="";for(const p of t.split(/\s+/)){const teste=l?l+" "+p:p;if(g.measureText(teste).width>max&&l){out.push(l);l=p}else l=teste}if(l)out.push(l);return out};
-  g.font=`400 ${tam}px Figtree, sans-serif`;let ls=linhas(txt,W-260);
-  while(ls.length*tam*1.4>620&&tam>30){tam-=4;g.font=`400 ${tam}px Figtree, sans-serif`;ls=linhas(txt,W-260)}
-  g.fillStyle="#F2EFEA";let y=400;ls.forEach(l=>{g.fillText(l,130,y);y+=tam*1.4});
-  y=Math.max(y+40,1000);
-  g.fillStyle="#B08D57";g.font="400 44px Figtree, sans-serif";g.fillText(estrelas(a.nota),130,y);
-  g.fillStyle="#F2EFEA";g.font="700 50px Figtree, sans-serif";g.fillText(nomeDepo(a.c),130,y+80);
-  g.fillStyle="#C9C3B8";g.font="400 32px Figtree, sans-serif";g.fillText("Cliente da Mentoria Financeira",130,y+130);
-  g.fillStyle="#F2EFEA";g.font="800 34px Figtree, sans-serif";g.fillText("K A G I O",130,H-110);
-  g.fillStyle="#B08D57";g.font="600 30px Figtree, sans-serif";const arr="@ksalvalagio";g.fillText(arr,W-130-g.measureText(arr).width,H-110);
+  let tam=txt.length>320?44:txt.length>200?50:txt.length>110?58:66;g.font=`400 ${tam}px Figtree, sans-serif`;let ls=linhas(txt,W-2*M);
+  while(ls.length*tam*1.38>760&&tam>32){tam-=4;g.font=`400 ${tam}px Figtree, sans-serif`;ls=linhas(txt,W-2*M)}
+  const AV=128,altTxt=ls.length*tam*1.38,total=AV+60+altTxt+40+50;let y=Math.max(M,(H-total)/2);
+  if(av){g.save();g.beginPath();g.arc(M+AV/2,y+AV/2,AV/2,0,Math.PI*2);g.closePath();g.clip();g.drawImage(av,M,y,AV,AV);g.restore()}
+  g.fillStyle="#0F1419";g.font="700 46px Figtree, sans-serif";g.fillText("Kariny Salvalagio",M+AV+30,y+56);
+  g.fillStyle="#536471";g.font="400 40px Figtree, sans-serif";g.fillText("@ksalvalagio",M+AV+30,y+106);
+  y+=AV+60+tam;g.fillStyle="#0F1419";g.font=`400 ${tam}px Figtree, sans-serif`;ls.forEach(l=>{g.fillText(l,M,y);y+=tam*1.38});
+  y+=30;g.fillStyle="#536471";g.font="400 38px Figtree, sans-serif";g.fillText(`${nomeDepo(a.c)}, cliente da Mentoria Financeira`,M,y);
   cv.toBlob(b=>{const u=URL.createObjectURL(b);const l=document.createElement("a");l.href=u;l.download=`depoimento-${nomeDepo(a.c).toLowerCase()}.png`;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast("Imagem baixada")},"image/png");
 }
 /* as avaliações saem do fim de Indicadores (agora ficam em Depoimentos) */
