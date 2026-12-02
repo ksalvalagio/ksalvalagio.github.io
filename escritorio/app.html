@@ -91,6 +91,12 @@ tr.pc-agora td{background:var(--gold-soft);font-weight:600}
 tr.pc-passou td{opacity:.65}
 @media (max-width:700px){.pc-tot{grid-template-columns:repeat(2,1fr)}.oqf-i{flex-wrap:wrap}}
 </style>
+<style>
+.cal-sem{padding:14px 18px}
+.cal-sem-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px;padding-bottom:8px;border-bottom:2px solid var(--gold-soft)}
+.cal-sem-h h3{margin:0;font-size:15px}
+.cal-sem .list .li{border-radius:10px}
+</style>
 </head><body>
 <title>Escritório · Kagio Mentoria Financeira</title>
 <meta name="robots" content="noindex, nofollow">
@@ -1223,7 +1229,7 @@ function abrirCliente(id){
 function vAgenda(){
   const pre=S.extra&&S.clientes.find(c=>c.id===S.extra);
   const d=new Date();d.setDate(d.getDate()+1);
-  return `<div class="headrow"><div><h2>Agenda</h2><p>Marque a reunião aqui e ela vai direto para o seu Google Agenda, com link do Meet e convite para a cliente.</p></div></div>
+  return `<div class="headrow"><div><h2>Agenda</h2><p>Marque a reunião aqui e ela vai direto para o seu Google Agenda, com link do Meet e convite para a cliente.</p></div><a class="btn" href="https://calendar.google.com/calendar/r/month" target="_blank" rel="noopener">📅 Abrir Google Agenda</a></div>
   <div class="grid2">
   <section class="panel"><form id="fAg" class="form">
     <label class="f full">Cliente<select id="ag_cli" data-clientes="livre">${opcoesClientes("livre")}</select></label>
@@ -2325,7 +2331,7 @@ VIEWS_EXTRA.calendario=function(){
   ${m.resumo?`<section class="panel"><h3 style="margin:0 0 4px">Resumo da semana</h3><p style="margin:0">${esc(m.resumo)}</p>${m.atualizadoEm?`<p class="small muted" style="margin:6px 0 0">Atualizado pelo chat de marketing em ${esc(m.atualizadoEm)}.</p>`:""}</section>`:""}
   ${dela.length||m.pendencia?`<div class="banner"><b>Depende de você:</b> ${esc(m.pendencia||dela.map(x=>`${fmtData(x.data).slice(0,5)} ${x.titulo}${x.pendencia?" ("+x.pendencia+")":""}`).join(" · "))}</div>`:""}
   <div class="row" style="align-items:center"><button class="btn sm" onclick="S.mesCal='${ant}';render()">‹ ${MESES[+ant.slice(5)-1]}</button><h3 style="margin:0 8px">${MESES[mo-1]} de ${y}</h3><button class="btn sm" onclick="S.mesCal='${prox}';render()">${MESES[+prox.slice(5)-1]} ›</button>${ref!==hoje.slice(0,7)?`<button class="btn sm ghost" onclick="S.mesCal='';render()">Hoje</button>`:""}</div>
-  ${doMes.length?Object.entries(semanas).map(([k,l])=>`<section><h3 style="margin:6px 0 8px;font-size:14px;color:var(--muted)">Semana de ${fmtData(k).slice(0,5)}</h3><div class="list">${l.map(linhaCont).join("")}</div></section>`).join("")
+  ${doMes.length?Object.entries(semanas).map(([k,l])=>`<section class="panel cal-sem"><div class="cal-sem-h"><h3>Semana de ${fmtData(k).slice(0,5)} a ${fmtData(somaDias(k,6)).slice(0,5)}</h3><span class="small muted">${l.length} ${l.length===1?"conteúdo":"conteúdos"}</span></div><div class="list">${l.map(linhaCont).join("")}</div></section>`).join("")
    :`<div class="panel muted">Nada planejado para ${MESES[mo-1].toLowerCase()} ainda. Peça ao chat de marketing para montar o mês, ou clique em <b>+ Novo conteúdo</b>.</div>`}`}`;
 };
 function abrirConteudo(id){
@@ -2518,6 +2524,66 @@ async function buscarCEP(el){
 document.addEventListener("input",e=>{const el=e.target;if(!(el instanceof HTMLInputElement)||!el.dataset.cep)return;
   const f=fmtCEP(el.value);if(f!==el.value&&!(e.inputType||"").startsWith("delete"))el.value=f;
   if(el.value.replace(/\D/g,"").length===8)buscarCEP(el);else{delete el.dataset.ult;const m=document.getElementById(el.id+"_msg");if(m)m.textContent=""}});
+</script>
+
+<script>
+/* ===== Mensagens prontas: escolhe a mensagem e a cliente (12/2026) ===== */
+const TIPOS_MSG=[
+  ["boasvindas","Boas-vindas (cliente nova)","Vem com o nome, o acesso à Área da cliente, o diagnóstico e a 1ª reunião. O modelo-base fica em Ajustes."],
+  ["lembrete","Lembrete de reunião","Usa a próxima reunião marcada na ficha (dia, hora e link do Meet). O modelo fica em Ajustes."],
+  ["plano","Plano de ação da última reunião","Resumo da reunião e as sugestões do último plano de ação registrado na ficha."],
+  ["cobranca","Cobrança de mensalidade","Usa a próxima mensalidade em aberto da cliente no Financeiro. O modelo fica em Ajustes."],
+  ["area","Acesso à Área da cliente","O link da Área da cliente e o e-mail que ela usa para entrar."],
+  ["indicacao","Pedido de indicação","Para pedir que ela indique alguém que também precisa organizar a vida financeira."]];
+function msgPorTipo(tipo,c){
+  if(!c)return "";
+  const nome=primeiroNome(c.nome);
+  if(tipo==="boasvindas")return montarMsg(c);
+  if(tipo==="lembrete"){const p=c.proxReuniao||{};const dia=p.quando||hojeISO();
+    return msgLembrete({c,hora:p.hora||"",link:p.link||""},dia)+(p.quando?"":"\n\n(ATENÇÃO: esta cliente não tem reunião marcada na ficha; confira o dia antes de enviar)")}
+  if(tipo==="plano"){const pl=c.planos||[];const ult=pl[pl.length-1];return ult?msgPlano(c,ult):`(Esta cliente ainda não tem plano de ação registrado. Registre na ficha dela, em Planos de ação.)`}
+  if(tipo==="cobranca"){const f=S.fin.filter(x=>x.tipo==="receita"&&x.clienteId===c.id&&!x.pago&&x.data).sort((a,b)=>a.data.localeCompare(b.data))[0];
+    return f?msgCobranca(f):msgCobranca({clienteId:c.id,valor:valorFase(c,c.etapa)||c.valores?.v1||S.cfg.v1,data:hojeISO()})+"\n\n(ATENÇÃO: não achei mensalidade em aberto desta cliente no Financeiro; confira o valor e o vencimento)"}
+  if(tipo==="area")return `Oi, ${nome}! Tudo bem? 😊\n\nAqui está o acesso à sua *Área da cliente*, onde ficam o seu plano de ação, as planilhas e os documentos da nossa mentoria:\n${textoArea(c)}\n\nSe tiver qualquer dificuldade para entrar, me chama aqui.`;
+  if(tipo==="indicacao")return `Oi, ${nome}! Tudo bem? 😊\n\nQueria te pedir uma ajuda: você conhece alguém que, como você, ganha bem mas sente que o dinheiro escapa, ou mistura as contas da casa com as da empresa?\n\nSe lembrar de alguém, me passa o contato (ou manda o meu: ksalvalagio.com.br). Eu ofereço uma conversa de diagnóstico, sem compromisso. 💙\n\nObrigada pela confiança de sempre!`;
+  return "";
+}
+VIEWS_EXTRA.boasvindas=function(){
+  const tipo=S.tipoMsg||"boasvindas";const info=TIPOS_MSG.find(t=>t[0]===tipo)||TIPOS_MSG[0];
+  return `<div class="headrow"><div><h2>Mensagens prontas</h2><p>Escolha a mensagem e a cliente: o texto já vem preenchido com os dados dela. Ajuste o que quiser antes de enviar.</p></div></div>
+  <div class="grid2"><section class="panel" style="display:flex;flex-direction:column;gap:12px">
+    <label class="f">Qual mensagem<select id="bv_tipo">${TIPOS_MSG.map(([k,t])=>`<option value="${k}" ${k===tipo?"selected":""}>${t}</option>`).join("")}</select></label>
+    <p class="small muted" id="bv_info" style="margin:-4px 0 0">${esc(info[2])}</p>
+    <label class="f">Cliente<select id="bv_cli" data-clientes="livre">${opcoesClientes("livre")}</select></label>
+    <label class="f">Mensagem<textarea id="bv_txt" style="min-height:380px"></textarea></label>
+    <div class="row"><button class="btn primary" id="bv_copy">Copiar mensagem</button><a class="btn" id="bv_wa" href="#" target="_blank" rel="noopener">Abrir no WhatsApp</a><button class="btn ghost" id="bv_ok" ${tipo==="boasvindas"?"":"hidden"}>Marcar como enviada</button></div>
+    <p class="small muted" id="bv_msg" style="margin:0"></p>
+  </section>
+  <section class="panel"><h3>Como fica no WhatsApp</h3><p class="small muted" style="margin:4px 0 12px">Os trechos entre asteriscos aparecem em negrito.</p><div class="msgbox" id="bv_prev"></div></section></div>`;
+};
+pos.boasvindas=()=>{
+  const tipoSel=document.getElementById("bv_tipo"),sel=document.getElementById("bv_cli"),txt=document.getElementById("bv_txt"),prev=document.getElementById("bv_prev"),wa=document.getElementById("bv_wa");
+  const atualizarPrev=()=>{prev.innerHTML=esc(txt.value).replace(/\*([^*\n]+)\*/g,"<b>$1</b>");
+    const c=S.clientes.find(x=>x.id===sel.value);const tel=digits(c?.telefone).replace(/^55/,"");
+    wa.href=tel?`https://api.whatsapp.com/send?phone=55${tel}&text=${encodeURIComponent(txt.value)}`:`https://api.whatsapp.com/send?text=${encodeURIComponent(txt.value)}`};
+  const carregar=()=>{const tipo=tipoSel.value;const c=S.clientes.find(x=>x.id===sel.value);txt.value=msgPorTipo(tipo,c);atualizarPrev();
+    const precisaEmail=["boasvindas","area"].includes(tipo);const semEmail=precisaEmail&&!!c&&!String(c.email||"").trim();
+    document.getElementById("bv_msg").innerHTML=!c?"Escolha a cliente para montar a mensagem.":semEmail?`<span style="color:var(--neg,#A85C32);font-weight:600">Falta o e-mail desta cliente. Sem ele, ela não consegue entrar na Área da cliente. Cadastre na ficha dela antes de enviar a mensagem.</span>`:precisaEmail?`A cliente entra na Área da cliente com <b>${esc(String(c.email).trim().toLowerCase())}</b>. Confira se o e-mail está certo antes de enviar.`:(c.telefone?"":"Esta cliente não tem WhatsApp na ficha: o botão abre o WhatsApp para você escolher o contato.");
+    document.getElementById("bv_copy").disabled=semEmail;wa.style.pointerEvents=semEmail?"none":"";wa.style.opacity=semEmail?".45":"";wa.setAttribute("aria-disabled",semEmail?"true":"false")};
+  tipoSel.addEventListener("change",()=>{S.tipoMsg=tipoSel.value;const cli=sel.value;render();const s2=document.getElementById("bv_cli");if(s2&&cli){s2.value=cli;s2.dispatchEvent(new Event("change"))}});
+  sel.addEventListener("change",carregar);txt.addEventListener("input",atualizarPrev);
+  if(S.extra)sel.value=S.extra;carregar();
+  document.getElementById("bv_copy").addEventListener("click",()=>copiar(txt.value,txt));
+  document.getElementById("bv_ok").addEventListener("click",async()=>{const c=S.clientes.find(x=>x.id===sel.value);if(!c){toast("Escolha a cliente");return}
+    await salvar("clientes",c.id,{checklist:{...(c.checklist||{}),boasVindas:true}});toast("Marcado no checklist de "+primeiroNome(c.nome))});
+};
+/* Ordem do menu pedida pela Kariny (02/12/2026): grupos nesta ordem e itens de cada grupo em ordem alfabética */
+(function(){const ach=k=>MENU_ESC.find(m=>m.tab===k||m.g===k);
+  const ordem=["inicio","Comercial","Operação","metas","Financeiro","Marketing","ajustes"].map(ach).filter(Boolean);
+  const resto=MENU_ESC.filter(m=>!ordem.includes(m));
+  MENU_ESC.splice(0,MENU_ESC.length,...ordem.slice(0,-1),...resto,ordem[ordem.length-1]);
+  MENU_ESC.forEach(m=>m.itens&&m.itens.sort((a,b)=>a[1].localeCompare(b[1],"pt-BR")));})();
+render();
 </script>
 
 </body></html>
