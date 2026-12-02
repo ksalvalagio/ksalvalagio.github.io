@@ -50,6 +50,32 @@ button[aria-current="page"] .bola:not(.verm){background:#111827;color:#F3D9A8}
 .t-mini.bad{background:var(--bad-bg);border-color:transparent}.t-mini.bad b{color:var(--bad)}
 @media (max-width:1000px){.termo{grid-template-columns:1fr}.termo .t-col+.t-col{border-left:0;border-top:1px solid var(--line)}}
 </style>
+<style>
+.ac-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.ac-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--shadow)}
+.ac-h{display:flex;gap:12px;align-items:center}
+.ac-h b{display:block;font-size:16px}.ac-h small{color:var(--muted)}
+.ac-av{width:42px;height:42px;border-radius:50%;background:var(--gold-soft);color:var(--link);font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
+.ac-dots{display:flex;gap:4px;margin-top:8px}.ac-dots i{width:22px;height:6px;border-radius:3px;background:var(--line)}.ac-dots i.on{background:var(--accent)}.ac-dots i.atual{background:var(--ink)}
+.ac-dados{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;font-weight:600;font-size:14px}
+.ac-dados span{display:block;font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted);font-weight:700}
+.ac-dados em{font-style:normal;color:var(--muted);font-weight:500}
+.ac-abas{display:flex;gap:6px;flex-wrap:wrap}
+.ac-abas button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 14px;font:inherit;font-weight:600;font-size:13px;cursor:pointer}
+.ac-abas button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.rot-ck{width:20px;height:20px;accent-color:var(--accent);flex:none}
+.rot-feita b{text-decoration:line-through;color:var(--muted)}
+.mt-taxas{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.mt-taxa b{font-size:14px;margin-top:2px}
+.mt-funil{display:flex;flex-direction:column;gap:9px;margin-top:8px}
+.mt-fl{display:grid;grid-template-columns:110px 1fr 56px;gap:10px;align-items:center;font-size:14px}
+.mt-tr{height:14px;background:var(--sunk);border-radius:7px;position:relative;overflow:hidden}
+.mt-tr i{position:absolute;left:0;top:0;bottom:0;background:var(--accent);border-radius:7px}
+.mt-tr i.meta{background:transparent;border-right:2px dashed var(--ink);border-radius:0}
+.mt-barras{display:flex;align-items:flex-end;gap:8px;height:150px;margin-top:10px}
+.mt-barras div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11.5px;color:var(--muted)}
+.mt-barras i{width:100%;max-width:70px;background:var(--accent);border-radius:6px 6px 0 0;display:block;min-height:2px}
+</style>
 </head><body>
 <title>Escritório · Kagio Mentoria Financeira</title>
 <meta name="robots" content="noindex, nofollow">
@@ -376,7 +402,7 @@ async function iniciarDb(){
   sub("financeiro","f",v=>S.fin=v);
   db.doc("config/geral").onSnapshot(s=>{if(s.exists){S.cfg={...CFG_PADRAO,...s.data()}}const primeira=!S.cfgOk;S.cfgOk=true;if(primeira&&!document.getElementById("dlg").open)render();else aoMudarDados("cfg")},()=>{S.cfgOk=true});
 }
-const TABS_LISTA=["inicio","vendas","clientes","financeiro"];
+const TABS_LISTA=["inicio","vendas","clientes","financeiro","acompanhamento","todas","rotinas","metas"];
 document.getElementById("dlg").addEventListener("close",()=>{if(TABS_LISTA.includes(S.tab))setTimeout(render,0)});
 function aoMudarDados(qual){
   if(S.loaded.c&&mcp&&!contratosVerificados)setTimeout(verificarContratosPendentes,1500);
@@ -772,7 +798,7 @@ function irPara(tab,extra){S.tab=tab;S.extra=extra||null;try{localStorage.setIte
 function render(){
   document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-current",b.dataset.tab===S.tab?"page":"false"));
   const v=document.getElementById("view");
-  const fn={inicio:vInicio,vendas:vVendas,clientes:vClientes,agenda:vAgenda,contratos:vContratos,boasvindas:vBoasVindas,financeiro:vFinanceiro,ajustes:vAjustes}[S.tab]||vInicio;
+  const fn={inicio:vInicio,vendas:vVendas,clientes:vClientes,agenda:vAgenda,contratos:vContratos,boasvindas:vBoasVindas,financeiro:vFinanceiro,ajustes:vAjustes,...(window.VIEWS_EXTRA||{})}[S.tab]||vInicio;
   v.innerHTML=(db?"":`<div class="banner">Sem conexão com o banco de dados. Recarregue a página; se continuar, saia e entre de novo.</div>`)+fn();
   pos[S.tab]?.();
   renderAgendaParts();
@@ -1062,12 +1088,13 @@ function abrirLead(id){
     if(e.submitter?.value!=="ok"){return}
     e.preventDefault();const nome=val("ld_nome").trim();if(!nome){toast("Preencha o nome");return}
     const dados={nome,telefone:val("ld_tel"),email:val("ld_email"),origem:val("ld_origem"),interesse:val("ld_int"),valor:val("ld_valor"),etapa:val("ld_etapa"),proxPasso:val("ld_passo"),proxData:val("ld_data"),notas:val("ld_notas")};
+    {const ant=id?S.leads.find(x=>x.id===id):null;if(!ant||ant.etapa!==dados.etapa)dados.datas={...(ant?.datas||{}),[dados.etapa]:hojeISO()}}
     d.close();if(id)await salvar("leads",id,dados);else await criar("leads",dados);toast("Contato salvo");render();
   });
   const del=d.querySelector("#ld_del");if(del)del.addEventListener("click",async()=>{if(del.dataset.c){d.close();await apagar("leads",id);toast("Contato excluído");render()}else{del.dataset.c=1;del.textContent="Clique de novo para excluir"}});
   const conv=d.querySelector("#ld_conv");if(conv)conv.addEventListener("click",async()=>{
     const cid=await criar("clientes",{nome:val("ld_nome"),telefone:val("ld_tel"),email:val("ld_email"),tipo:val("ld_int"),etapa:"onboarding",reuniao:1,checklist:{},notas:val("ld_notas"),origem:val("ld_origem"),valores:{v1:S.cfg.v1,v2:S.cfg.v2,v3:S.cfg.v3}});
-    if(cid){await salvar("leads",id,{etapa:"fechou",clienteId:cid});d.close();toast("Cliente criada no onboarding");irPara("clientes")}
+    if(cid){await salvar("leads",id,{etapa:"fechou",clienteId:cid,datas:{...(S.leads.find(x=>x.id===id)?.datas||{}),fechou:hojeISO()}});d.close();toast("Cliente criada no onboarding");irPara("clientes")}
   });
 }
 function val(id){const el=document.getElementById(id);return el?el.value:""}
@@ -1837,7 +1864,7 @@ pos.ajustes=()=>{
 };
 
 /* ============ início ============ */
-try{const t=localStorage.getItem("kagio-tab");if(t&&["inicio","vendas","clientes","agenda","contratos","boasvindas","financeiro","ajustes"].includes(t))S.tab=t}catch(e){}
+try{const t=localStorage.getItem("kagio-tab");if(t&&["inicio","vendas","clientes","agenda","contratos","boasvindas","financeiro","ajustes","acompanhamento","todas","rotinas","metas"].includes(t))S.tab=t}catch(e){}
 render();
 iniciarDb();
 iniciarAgenda();
@@ -1963,6 +1990,187 @@ function termometroHtml(){
      <button class="btn" style="width:100%;justify-content:center" onclick="irPara('vendas')">Trabalhar meu funil agora</button></div>
   </section>`;
 }
+render();
+</script>
+
+<script>
+/* ===== Etapa 2 (12/2026): Acompanhamento, Todas as clientes, Rotinas, Metas e resultados ===== */
+window.VIEWS_EXTRA={};
+const ATIVAS_FASE=["fase1","fase2","fase3"];
+const iniciais=n=>String(n||"").split(/\s+/).filter(w=>w.length>2).slice(0,2).map(w=>w[0].toUpperCase()).join("")||"?";
+const plural=(n,s,p)=>n===1?s:(p||s+"s");
+
+/* ---------- Acompanhamento ---------- */
+function proximaReuniao(c){
+  const ev=(S.cal?.events||[]).filter(e=>e.start?.dateTime&&new Date(e.start.dateTime)>new Date()).map(e=>({e,c:clienteDoEvento(e)})).find(x=>x.c?.id===c.id)?.e;
+  if(ev){const d=new Date(ev.start.dateTime);return d.toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"2-digit"})+" às "+pad(d.getHours())+"h"+(d.getMinutes()?pad(d.getMinutes()):"")}
+  const p=c.proxReuniao;if(p?.quando&&p.quando>=hojeISO())return fmtData(p.quando).slice(0,5)+(p.hora?" às "+p.hora:"");
+  return "";
+}
+function mensalidadeDe(c){
+  const fs=S.fin.filter(f=>f.tipo==="receita"&&f.clienteId===c.id);
+  const aberta=fs.filter(f=>!f.pago&&f.data).sort((a,b)=>a.data.localeCompare(b.data))[0];
+  if(aberta){const n=diasAte(aberta.data);return {txt:fmtData(aberta.data).slice(0,5),chip:n<0?`<span class="chip bad">atrasada há ${-n} ${plural(-n,"dia")}</span>`:n<=3?`<span class="chip warn">vence em ${n} ${plural(n,"dia")}</span>`:`<span class="chip">em aberto</span>`}}
+  const paga=fs.filter(f=>f.pago&&f.data).sort((a,b)=>b.data.localeCompare(a.data))[0];
+  return paga?{txt:"paga "+fmtData(paga.data).slice(0,5),chip:`<span class="chip ok">em dia</span>`}:{txt:"sem lançamento",chip:""};
+}
+function cardAcomp(c){
+  const e=ETAPAS[c.etapa]||{};const r=c.reuniao||1;const pl=(c.planos||[]);const ult=pl[pl.length-1];
+  const ok=ult?ult.itens.filter(i=>i.ok).length:0;const tot=ult?ult.itens.filter(i=>i.t.trim()).length:0;
+  const m=mensalidadeDe(c);const prox=proximaReuniao(c);const meses=mesesDesde(c.inicio);
+  const tel=digits(c.telefone).replace(/^55/,"");
+  return `<article class="ac-card">
+    <div class="ac-h"><div class="ac-av">${esc(iniciais(c.nome))}</div><div><b>${esc(c.nome)}</b><small>${esc(TIPOS?.[c.tipo]||c.tipo||"")} · ${esc(e.nome||"")}</small></div></div>
+    <div><span class="chip ouro">Reunião ${r}${e.total?" de "+e.total:""} · ${esc(temaReuniao(c.etapa,r))}</span>${e.total?`<div class="ac-dots">${Array.from({length:e.total},(_,i)=>`<i class="${i<r-1?"on":i===r-1?"atual":""}"></i>`).join("")}</div>`:""}</div>
+    <div class="ac-dados">
+      <div><span>Próxima reunião</span>${prox?esc(prox):`<em>sem data</em>`}</div>
+      <div><span>Mensalidade</span>${esc(m.txt)} ${m.chip}</div>
+      <div><span>Plano de ação</span>${ult?`nº ${ult.n} · ${tot&&ok===tot?"tudo feito 🎉":`${ok} de ${tot} feitos`}`:`<em>nenhum ainda</em>`}</div>
+      <div><span>Contrato</span>${meses!=null?`mês ${meses+1} · desde ${fmtData(c.inicio).slice(3)}`:`<em>sem início</em>`}</div>
+    </div>
+    <div class="row"><button class="btn sm" onclick="abrirCliente('${c.id}')">Abrir ficha</button><button class="btn sm" onclick="abrirPreparo('${c.id}')">Preparar reunião</button>${tel?`<a class="btn sm" href="https://wa.me/55${tel}" target="_blank" rel="noopener">WhatsApp</a>`:""}</div>
+  </article>`;
+}
+VIEWS_EXTRA.acompanhamento=function(){
+  const at=S.clientes.filter(c=>ATIVAS_FASE.includes(c.etapa)).sort((a,b)=>ORDEM_ETAPAS.indexOf(a.etapa)-ORDEM_ETAPAS.indexOf(b.etapa)||String(a.nome).localeCompare(b.nome));
+  return `<div class="headrow"><div><h2>Acompanhamento</h2><p>Cada cliente ativa em um card: onde ela está, a próxima reunião, a mensalidade e o plano de ação.</p></div></div>
+  ${!S.loaded.c?`<div class="panel muted">Carregando…</div>`:at.length?`<div class="ac-grade">${at.map(cardAcomp).join("")}</div>`:`<div class="panel muted">Nenhuma cliente nas Fases 1, 2 ou 3 ainda. Quem está em onboarding aparece em <a href="#" onclick="irPara('clientes');return false">Clientes</a>.</div>`}`;
+};
+
+/* ---------- Todas as clientes ---------- */
+const GRUPOS_CLI={ativa:["onboarding","fase1","fase2","fase3"],espera:["pausado"],concluida:["concluido"],desistente:["desistente","encerrado"]};
+const NOMES_GR={todas:"Todas",ativa:"Ativas",espera:"Em espera",concluida:"Concluídas",desistente:"Desistentes"};
+const CHIP_GR={ativa:["ok","Ativa"],espera:["warn","Em espera"],concluida:["ouro","Concluída"],desistente:["bad","Desistente"]};
+const grupoDe=c=>Object.keys(GRUPOS_CLI).find(g=>GRUPOS_CLI[g].includes(c.etapa))||"ativa";
+VIEWS_EXTRA.todas=function(){
+  const fil=S.filTodas||"todas";const lista=S.clientes.slice().sort((a,b)=>String(a.nome).localeCompare(b.nome));
+  const ver=lista.filter(c=>fil==="todas"||grupoDe(c)===fil);
+  return `<div class="headrow"><div><h2>Todas as clientes</h2><p>Todo mundo que já passou pela mentoria, inclusive quem concluiu ou desistiu. Clique para abrir a ficha completa.</p></div></div>
+  <div class="ac-abas">${Object.entries(NOMES_GR).map(([k,v])=>`<button class="${fil===k?"on":""}" onclick="S.filTodas='${k}';render()">${v} (${k==="todas"?lista.length:lista.filter(c=>grupoDe(c)===k).length})</button>`).join("")}</div>
+  ${ver.length?`<div class="list">${ver.map(c=>{const g=grupoDe(c);const e=ETAPAS[c.etapa]||{};
+    const quando=c.inicio?`desde ${fmtData(c.inicio).slice(3)}`:c.criadoEm?`cadastrada em ${fmtData(c.criadoEm.slice(0,10))}`:"";
+    const nota=String(c.notas||"").split("\n")[0].slice(0,90);
+    return `<div class="li" style="cursor:pointer" onclick="abrirCliente('${c.id}')"><div class="ac-av">${esc(iniciais(c.nome))}</div><div class="what"><div><b>${esc(c.nome)}</b></div><div class="muted small">${esc(e.nome||c.etapa||"")}${ATIVAS_FASE.includes(c.etapa)?` · reunião ${c.reuniao||1}`:""}${quando?" · "+quando:""}${g!=="ativa"&&nota?" · "+esc(nota):""}</div></div><span class="chip ${CHIP_GR[g][0]}">${CHIP_GR[g][1]}</span></div>`}).join("")}</div>`
+  :`<div class="panel muted">Ninguém aqui ainda.</div>`}`;
+};
+
+/* ---------- Rotinas ---------- */
+S.rotinas=[];S.loaded.r=false;
+const FREQS={diaria:"Todo dia",semanal:"Toda semana",mensal:"Todo mês"};
+const DIAS_SEM=["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
+function venceRotina(r){
+  const h=new Date(hojeISO()+"T12:00:00");
+  if(r.freq==="diaria")return hojeISO();
+  if(r.freq==="semanal"){const d=new Date(h);const alvo=+r.dia||1;d.setDate(d.getDate()-((d.getDay()-alvo+7)%7));return d.toISOString().slice(0,10)}
+  const dia=Math.min(28,Math.max(1,+r.dia||1));let d=new Date(h.getFullYear(),h.getMonth(),dia,12);if(d>h)d=new Date(h.getFullYear(),h.getMonth()-1,dia,12);return d.toISOString().slice(0,10);
+}
+function statusRotina(r){const v=venceRotina(r);if(r.ultima&&r.ultima>=v)return "feita";return v<hojeISO()?"atrasada":"hoje"}
+function quandoRotina(r){return r.freq==="semanal"?`Toda ${DIAS_SEM[+r.dia||1]}${(+r.dia||1)===0||(+r.dia||1)===6?"":"-feira"}`.replace("Toda domingo-feira","Todo domingo").replace("Toda sábado","Todo sábado"):r.freq==="mensal"?`Todo dia ${r.dia||1}`:"Todo dia"}
+const SUGESTOES_ROT=[
+  {t:"Conferir mensalidades vencidas e mandar lembrete",cat:"Financeiro",freq:"semanal",dia:1},
+  {t:"Responder os leads novos do site",cat:"Comercial",freq:"diaria"},
+  {t:"Mandar o plano de ação de quem teve reunião",cat:"Operação",freq:"semanal",dia:5},
+  {t:"Mensagem de acompanhamento no meio do mês",cat:"Operação",freq:"mensal",dia:15},
+  {t:"Atualizar o resumo de marketing da semana",cat:"Marketing",freq:"semanal",dia:5},
+  {t:"Pagar o acesso do sistema financeiro das clientes",cat:"Financeiro",freq:"mensal",dia:5}];
+VIEWS_EXTRA.rotinas=function(){
+  const fil=S.filRot||"todas";const cats=["todas",...new Set(S.rotinas.map(r=>r.cat||"Outras"))];
+  const ord={atrasada:0,hoje:1,feita:2};
+  const lista=S.rotinas.filter(r=>fil==="todas"||(r.cat||"Outras")===fil).sort((a,b)=>ord[statusRotina(a)]-ord[statusRotina(b)]||String(a.t).localeCompare(b.t));
+  const chip={atrasada:'<span class="chip bad">atrasada</span>',hoje:'<span class="chip warn">para fazer</span>',feita:'<span class="chip ok">feita</span>'};
+  return `<div class="headrow"><div><h2>Rotinas</h2><p>As tarefas que se repetem. Marque quando fizer: na próxima vez, ela volta sozinha para a lista.</p></div><div class="row"><button class="btn primary" onclick="abrirRotina()">+ Nova rotina</button></div></div>
+  ${!S.loaded.r?`<div class="panel muted">Carregando…</div>`:!S.rotinas.length?`<div class="panel"><p style="margin:0 0 10px">Você ainda não tem rotinas. Quer começar com algumas sugestões? Depois dá para editar ou apagar.</p><button class="btn" onclick="criarSugestoesRot()">Adicionar ${SUGESTOES_ROT.length} sugestões</button></div>`:`
+  ${cats.length>2?`<div class="ac-abas">${cats.map(c=>`<button class="${fil===c?"on":""}" onclick="S.filRot='${esc(c)}';render()">${c==="todas"?"Todas":esc(c)}</button>`).join("")}</div>`:""}
+  <div class="list">${lista.map(r=>{const st=statusRotina(r);return `<div class="li ${st==="feita"?"rot-feita":""}"><input type="checkbox" class="rot-ck" ${st==="feita"?"checked":""} onchange="marcarRotina('${r.id}',this.checked)" aria-label="Feita"><div class="what"><div><b>${esc(r.t)}</b></div><div class="muted small">${quandoRotina(r)} · ${esc(r.cat||"Outras")}${r.ultima?` · última vez ${fmtData(r.ultima).slice(0,5)}`:""}</div></div>${chip[st]}<button class="btn sm ghost" onclick="abrirRotina('${r.id}')">Editar</button></div>`}).join("")}</div>`}`;
+};
+async function marcarRotina(id,feita){const r=S.rotinas.find(x=>x.id===id);if(!r)return;const ultima=feita?hojeISO():(r.anterior||"");const p=feita?{ultima,anterior:r.ultima||""}:{ultima};Object.assign(r,p);render();await salvar("rotinas",id,p)}
+async function criarSugestoesRot(){for(const r of SUGESTOES_ROT)await criar("rotinas",{...r,ultima:""});toast("Rotinas criadas")}
+function abrirRotina(id){
+  const r=id?S.rotinas.find(x=>x.id===id):{t:"",cat:"Operação",freq:"semanal",dia:1};if(!r)return;
+  const d=document.getElementById("dlg");
+  d.innerHTML=`<form method="dialog" id="fRot"><div class="dlg-h"><div><span class="eyebrow">Rotina</span><h2>${id?"Editar rotina":"Nova rotina"}</h2></div><button class="btn ghost sm" value="x" formnovalidate>Fechar</button></div>
+  <div class="dlg-b"><div class="form">
+    <label class="f full">O que fazer<input id="rt_t" required value="${esc(r.t)}"></label>
+    <label class="f">Área<select id="rt_cat">${["Comercial","Operação","Financeiro","Marketing","Outras"].map(c=>`<option ${c===r.cat?"selected":""}>${c}</option>`).join("")}</select></label>
+    <label class="f">Repete<select id="rt_freq">${Object.entries(FREQS).map(([k,v])=>`<option value="${k}" ${k===r.freq?"selected":""}>${v}</option>`).join("")}</select></label>
+    <label class="f" id="rt_semw">Dia da semana<select id="rt_sem">${DIAS_SEM.map((n,i)=>`<option value="${i}" ${r.freq==="semanal"&&+r.dia===i?"selected":""}>${n}</option>`).join("")}</select></label>
+    <label class="f" id="rt_mesw">Dia do mês<input id="rt_mes" inputmode="numeric" value="${r.freq==="mensal"?esc(r.dia||1):1}"></label>
+  </div></div>
+  <div class="dlg-f">${id?`<button type="button" class="btn ghost" id="rt_del">Excluir</button>`:""}<span style="flex:1"></span><button class="btn primary" value="ok">Salvar</button></div></form>`;
+  const ajusta=()=>{const f=d.querySelector("#rt_freq").value;d.querySelector("#rt_semw").style.display=f==="semanal"?"":"none";d.querySelector("#rt_mesw").style.display=f==="mensal"?"":"none"};
+  d.querySelector("#rt_freq").addEventListener("change",ajusta);ajusta();
+  const del=d.querySelector("#rt_del");if(del)del.addEventListener("click",async()=>{if(del.dataset.c){d.close();await apagar("rotinas",id);toast("Rotina excluída")}else{del.dataset.c=1;del.textContent="Clique de novo para excluir"}});
+  d.querySelector("#fRot").addEventListener("submit",async ev=>{if(ev.submitter?.value!=="ok")return;ev.preventDefault();
+    const t=d.querySelector("#rt_t").value.trim();if(!t){toast("Escreva o que fazer");return}
+    const freq=d.querySelector("#rt_freq").value;const dia=freq==="semanal"?+d.querySelector("#rt_sem").value:freq==="mensal"?Math.min(28,Math.max(1,parseInt(d.querySelector("#rt_mes").value)||1)):0;
+    const dados={t,cat:d.querySelector("#rt_cat").value,freq,dia};d.close();
+    if(id)await salvar("rotinas",id,dados);else await criar("rotinas",{...dados,ultima:""});toast("Rotina salva")});
+  d.showModal();
+}
+(async function assinarRotinas(){
+  for(let i=0;i<100&&!db;i++)await new Promise(r=>setTimeout(r,100));
+  if(!db){S.loaded.r=true;return}
+  db.collection("rotinas").onSnapshot(snap=>{S.rotinas=snap.docs.map(d=>({id:d.id,...d.data()}));S.loaded.r=true;if(["rotinas","inicio"].includes(S.tab)&&!document.getElementById("dlg").open)render();else desenharMenu()},err=>{console.error(err);S.loaded.r=true});
+})();
+
+/* ---------- Metas e resultados ---------- */
+function taxasEsc(){
+  const L=S.leads,C=S.clientes;
+  const dec=L.filter(l=>["fechou","perdeu"].includes(l.etapa));const fech=dec.filter(l=>l.etapa==="fechou");
+  const passaram=C.filter(c=>c.etapa!=="onboarding");const sairam=C.filter(c=>["desistente"].includes(c.etapa));
+  const chegouDiag=L.filter(l=>["diagnostico","proposta","negociando","fechou"].includes(l.etapa)||l.datas?.diagnostico||(l.etapa==="perdeu"&&(l.datas?.proposta||l.datas?.negociando)));
+  const tempos=L.filter(l=>l.datas?.fechou&&l.criadoEm).map(l=>(new Date(l.datas.fechou+"T12:00:00")-new Date(l.criadoEm))/86400000).filter(n=>n>=0);
+  const dur=C.filter(c=>c.inicio&&c.etapa!=="onboarding").map(c=>mesesDesde(c.inicio)+1);
+  const pagos=S.fin.filter(f=>f.tipo==="receita"&&f.pago&&f.clienteId);const porCli={};pagos.forEach(f=>porCli[f.clienteId]=(porCli[f.clienteId]||0)+num(f.valor));
+  const vals=Object.values(porCli);
+  const novasCli=C.filter(c=>c.origem);const ind=novasCli.filter(c=>/indica/i.test(c.origem));
+  const renov=C.filter(c=>["fase2","fase3"].includes(c.etapa)||c.posicoes?.fase2);
+  const pct=(a,b,min=1)=>b>=min?Math.round(a/b*100)+"%":"—";
+  return [
+    [pct(fech.length,dec.length,3),"Taxa de fechamento",dec.length>=3?`${fech.length} de ${dec.length} ${plural(dec.length,"lead decidido","leads decididos")} viraram cliente`:"aparece com 3 leads fechados ou perdidos"],
+    [pct(passaram.length-sairam.length,passaram.length,2),"Retenção",passaram.length>=2?`${sairam.length} ${plural(sairam.length,"desistência","desistências")} em ${passaram.length} ${plural(passaram.length,"cliente")}`:"aparece com 2 clientes que passaram do onboarding"],
+    [pct(chegouDiag.length,L.length,3),"Lead → diagnóstico",L.length>=3?`${chegouDiag.length} de ${L.length} leads fizeram o diagnóstico`:"aparece com 3 leads"],
+    [tempos.length?Math.round(tempos.reduce((a,b)=>a+b,0)/tempos.length)+" dias":"—","Tempo para fechar",tempos.length?"do cadastro do lead até fechar":"conta a partir dos próximos fechamentos"],
+    [dur.length?(dur.reduce((a,b)=>a+b,0)/dur.length).toFixed(1).replace(".",",")+" meses":"—","Tempo médio de mentoria",dur.length?"há quanto tempo as clientes estão com você":"aparece quando houver clientes com início"],
+    [vals.length?fmtBRL(vals.reduce((a,b)=>a+b,0)/vals.length):"—","Valor recebido por cliente",vals.length?"média do que cada cliente já pagou":"aparece com as primeiras mensalidades pagas"],
+    [pct(ind.length,novasCli.length,2),"Clientes por indicação",novasCli.length>=2?`${ind.length} de ${novasCli.length} chegaram por indicação`:"aparece com 2 clientes com origem preenchida"],
+    [String(renov.length),"Renovações",`${plural(renov.length,"cliente passou","clientes passaram")} da Fase 1 para a 2`]];
+}
+VIEWS_EXTRA.metas=function(){
+  if(!S.loaded.c)return `<div class="panel muted">Carregando…</div>`;
+  const meta=Math.max(1,num(S.cfg.metaClientes)||2);const mes=mesAtual();
+  const dec=S.leads.filter(l=>["fechou","perdeu"].includes(l.etapa));const conv=dec.length>=4?Math.max(.05,dec.filter(l=>l.etapa==="fechou").length/dec.length):.25;
+  const noMes=(l,et)=>(l.datas?.[et]||"").startsWith(mes);
+  const novosLeads=S.leads.filter(l=>(l.criadoEm||"").startsWith(mes)).length;
+  const novasCli=S.clientes.filter(c=>(c.criadoEm||"").startsWith(mes)).length;
+  const etapasF=[["Leads novos",novosLeads,Math.ceil(meta/conv)],["Diagnóstico",S.leads.filter(l=>noMes(l,"diagnostico")).length,Math.ceil(meta/conv*.5)],["Proposta",S.leads.filter(l=>noMes(l,"proposta")).length,Math.ceil(meta/conv*.35)],["Fechou",novasCli,meta]];
+  const maxF=Math.max(...etapasF.map(x=>Math.max(x[1],x[2])),1);
+  const porEt=[["Onboarding",c=>c.etapa==="onboarding"],["Fase 1",c=>c.etapa==="fase1"],["Fase 2",c=>c.etapa==="fase2"],["Fase 3",c=>c.etapa==="fase3"],["Em espera",c=>c.etapa==="pausado"]].map(([t,f])=>[t,S.clientes.filter(f).length]);
+  const maxE=Math.max(...porEt.map(x=>x[1]),1);
+  const d=new Date();const meses=Array.from({length:6},(_,i)=>{const x=new Date(d.getFullYear(),d.getMonth()-5+i,1);return `${x.getFullYear()}-${pad(x.getMonth()+1)}`});
+  const res=meses.map(m=>{const fs=S.fin.filter(f=>(f.data||"").startsWith(m)&&f.pago);const rec=fs.filter(f=>f.tipo==="receita").reduce((s,f)=>s+num(f.valor),0);const desp=fs.filter(f=>f.tipo!=="receita").reduce((s,f)=>s+num(f.valor),0);return {m,rec,desp,res:rec-desp}});
+  const maxR=Math.max(...res.map(r=>r.rec),1);
+  return `<div class="headrow"><div><h2>Metas e resultados</h2><p>Como o negócio está indo: a meta do mês, as taxas que importam e o resultado de cada mês.</p></div><div class="row"><span class="chip ouro">Meta: ${meta} ${plural(meta,"cliente nova","clientes novas")} por mês</span><button class="btn sm" onclick="irPara('ajustes')">Editar meta</button></div></div>
+  ${termometroHtml()}
+  <section><h3 style="margin:4px 0 10px">Taxas</h3><div class="mt-taxas">${taxasEsc().map(([n,t,s])=>`<div class="tile mt-taxa"><span class="v num">${n}</span><b>${t}</b><span class="l">${s}</span></div>`).join("")}</div>
+   <p class="small muted" style="margin:8px 0 0">Com poucas clientes, uma desistência ou um fechamento mexe muito nas porcentagens. Elas ficam confiáveis a partir de umas 8 a 10 clientes.</p></section>
+  <div class="grid2">
+   <section class="panel"><h3>Funil do mês: real × meta</h3><div class="mt-funil">${etapasF.map(([t,r,m])=>`<div class="mt-fl"><b>${t}</b><div class="mt-tr"><i style="width:${r/maxF*100}%"></i><i class="meta" style="width:${m/maxF*100}%"></i></div><span class="num">${r} / ${m}</span></div>`).join("")}</div>
+    <p class="small muted" style="margin:10px 0 0">Dourado = o que aconteceu; tracejado = a meta. Calculado com ${dec.length>=4?`a sua conversão real de ${Math.round(conv*100)}%`:"uma conversão de 25% (a real aparece com 4 leads decididos)"}.</p></section>
+   <section class="panel"><h3>Clientes por etapa</h3><div class="mt-funil">${porEt.map(([t,n])=>`<div class="mt-fl"><b>${t}</b><div class="mt-tr"><i style="width:${n/maxE*100}%;background:var(--navy,#111827)"></i></div><span class="num">${n}</span></div>`).join("")}</div></section>
+  </div>
+  <section class="panel"><h3>Resultado dos últimos 6 meses</h3>
+   <div class="mt-barras">${res.map(r=>`<div><span class="num">${r.rec?fmtBRL(r.rec).replace(",00",""):"—"}</span><i style="height:${r.rec/maxR*110}px"></i>${MESES[+r.m.slice(5)-1].slice(0,3)}</div>`).join("")}</div>
+   <div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>Mês</th><th>Recebido</th><th>Despesas pagas</th><th>Resultado</th><th>Margem</th></tr></thead><tbody>${res.slice().reverse().map(r=>`<tr><td>${MESES[+r.m.slice(5)-1]} ${r.m.slice(0,4)}</td><td class="num">${fmtBRL(r.rec)}</td><td class="num">${fmtBRL(r.desp)}</td><td class="num">${fmtBRL(r.res)}</td><td class="num">${r.rec?Math.round(r.res/r.rec*100)+"%":"—"}</td></tr>`).join("")}</tbody></table></div>
+   <p class="small muted" style="margin:8px 0 0">Só entra o que está marcado como pago no Financeiro.</p></section>`;
+};
+
+/* ---------- menu e bolinhas ---------- */
+MENU_ESC.splice(1,0,{tab:"metas",t:"Metas e resultados",ic:"alvo"});
+ICON_ESC.alvo='<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>';
+MENU_ESC.find(m=>m.g==="Operação").itens=[["acompanhamento","Acompanhamento"],["clientes","Quadro de clientes"],["todas","Todas as clientes"],["contratos","Contratos"],["agenda","Agenda"],["rotinas","Rotinas"],["boasvindas","Mensagens prontas"]];
+const _pendOriginal=pendenciasEsc;
+pendenciasEsc=function(){const p=_pendOriginal();const at=S.rotinas.filter(r=>statusRotina(r)==="atrasada").length;p.rotinas=[at,true];return p};
 render();
 </script>
 
