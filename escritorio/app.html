@@ -76,6 +76,20 @@ button[aria-current="page"] .bola:not(.verm){background:#111827;color:#F3D9A8}
 .mt-barras div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11.5px;color:var(--muted)}
 .mt-barras i{width:100%;max-width:70px;background:var(--accent);border-radius:6px 6px 0 0;display:block;min-height:2px}
 </style>
+<style>
+.oqf{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.oqf-i{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--bg)}
+.oqf-i.urg{border-color:var(--accent);background:var(--gold-soft)}
+.oqf-ic{font-size:22px;flex:none;width:30px;text-align:center}
+.oqf-t{flex:1;min-width:0;display:flex;flex-direction:column}
+.oqf-t span{font-size:13px;color:var(--muted)}
+.pc-tot{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.pc-tot div{border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--bg)}
+.pc-tot span{display:block;font-size:11px;letter-spacing:1.3px;text-transform:uppercase;color:var(--muted);font-weight:700}
+.pc-tot b{font-size:22px}.pc-tot small{font-size:13px;color:var(--muted);font-weight:600}
+tr.pc-agora td{background:var(--gold-soft);font-weight:600}
+@media (max-width:700px){.pc-tot{grid-template-columns:repeat(2,1fr)}.oqf-i{flex-wrap:wrap}}
+</style>
 </head><body>
 <title>Escritório · Kagio Mentoria Financeira</title>
 <meta name="robots" content="noindex, nofollow">
@@ -274,7 +288,7 @@ const LEAD_ETAPAS={
   perdeu:{nome:"Não fechou",sub:"Guardar o motivo"}
 };
 const ORDEM_LEADS=["novo","diagnostico","proposta","negociando","fechou","perdeu"];
-const ORIGENS=["Instagram","Indicação","Site","Diagnóstico online","WhatsApp","Outro"];
+const ORIGENS=["Instagram","Indicação","Rede de contatos","Site","Diagnóstico online","WhatsApp","Outro"];
 const CHECKLIST=[
   ["contratoEnviado","Contrato enviado pelo Autentique"],
   ["contratoAssinado","Contrato assinado pelas duas partes"],
@@ -2357,6 +2371,73 @@ MENU_ESC.splice(MENU_ESC.findIndex(m=>m.tab==="ajustes"),0,{g:"Marketing",ic:"mk
 ICON_ESC.mkt='<path d="M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M17 9a4 4 0 0 1 0 6"/>';
 const _pendEtapa2=pendenciasEsc;
 pendenciasEsc=function(){const p=_pendEtapa2();const h=hojeISO();p.calendario=[S.conteudos.filter(x=>x.data>=somaDias(h,-3)&&x.data<=somaDias(h,10)&&precisaDela(x)).length,true];return p};
+render();
+</script>
+
+<script>
+/* ===== Metas e resultados: "O que fazer agora" (12/2026) =====
+   Plano comercial combinado no chat da mentoria em 30/11/2026: 3 clientes novos fechados até 31/01/2027,
+   ~10 diagnósticos e ~30 conversas, começando pela rede quente (lista de 30 contatos). */
+const PLANO_COM={meta:"3 clientes novos fechados até 31/01",fim:"2027-01-31",semanas:[
+  ["2026-11-30","2026-12-06","Lista de 30 contatos + 10 mensagens","2 diagnósticos marcados",{diag:2,conversas:10}],
+  ["2026-12-07","2026-12-13","+10 mensagens; post de venda no dia 10","2 diagnósticos feitos",{diag:2,conversas:10}],
+  ["2026-12-14","2026-12-20","Semana leve: só follow-up e agenda para janeiro","3 diagnósticos marcados para janeiro",{diag:3}],
+  ["2026-12-21","2027-01-03","Posts de metas 2027 e \"agenda de janeiro aberta\"","+3 diagnósticos marcados",{diag:3}],
+  ["2027-01-04","2027-01-17","Diagnósticos e propostas","6 diagnósticos feitos",{diag:6}],
+  ["2027-01-18","2027-01-31","Follow-up e fechamento","3 clientes fechados",{fech:3}]]};
+const REDE="Rede de contatos";
+function entre(iso,a,b){return !!iso&&iso.slice(0,10)>=a&&iso.slice(0,10)<=b}
+function numsPeriodo(a,b){
+  return {conversas:S.leads.filter(l=>entre(l.criadoEm,a,b)).length,
+    diag:S.leads.filter(l=>entre(l.datas?.diagnostico,a,b)).length,
+    prop:S.leads.filter(l=>entre(l.datas?.proposta,a,b)).length,
+    fech:S.clientes.filter(c=>entre(c.criadoEm,a,b)).length};
+}
+function sugestoesEsc(){
+  const h=hojeISO();const s=[];const add=(urg,ic,t,por,btn)=>s.push({urg,ic,t,por,btn});
+  const rede=S.leads.filter(l=>l.origem===REDE).length;
+  const novosParados=S.leads.filter(l=>l.etapa==="novo"&&l.criadoEm&&diasAte(l.criadoEm.slice(0,10))<=-2);
+  const retornos=S.leads.filter(l=>l.proxData&&l.proxData<=h&&!["fechou","perdeu"].includes(l.etapa));
+  const semProp=S.leads.filter(l=>l.etapa==="diagnostico"&&l.datas?.diagnostico&&diasAte(l.datas.diagnostico)<=-3);
+  const propParadas=S.leads.filter(l=>["proposta","negociando"].includes(l.etapa)&&!l.proxData);
+  const dec=S.leads.filter(l=>["fechou","perdeu"].includes(l.etapa));const conv=dec.length?dec.filter(l=>l.etapa==="fechou").length/dec.length:null;
+  const ativas=S.clientes.filter(c=>["fase1","fase2","fase3","onboarding"].includes(c.etapa));
+  const atrasadas=S.fin.filter(f=>f.tipo==="receita"&&!f.pago&&f.data&&f.data<h);
+  const vendaPosts=(S.conteudos||[]).filter(x=>x.data>=h&&x.data<=somaDias(h,14)&&/m[eé]todo|venda|convers/i.test((x.pilar||"")+" "+(x.titulo||"")));
+  if(retornos.length)add(0,"📞",`Fazer ${retornos.length} retorno${retornos.length===1?"":"s"} combinado${retornos.length===1?"":"s"} de vendas`,`Já passou a data de retorno: ${retornos.slice(0,3).map(l=>esc(primeiroNome(l.nome))).join(", ")}${retornos.length>3?"…":""}.`,["Abrir Vendas","vendas"]);
+  if(novosParados.length)add(0,"💬",`Responder ${novosParados.length} lead${novosParados.length===1?"":"s"} novo${novosParados.length===1?"":"s"} há mais de 2 dias`,"Quem chega e não recebe resposta esfria rápido. A meta é responder no mesmo dia.",["Abrir Vendas","vendas"]);
+  if(rede<30&&h<=PLANO_COM.fim)add(1,"🤝",`Rede quente: ${rede} de 30 contatos já chamados`,`Fonte mais rápida de conversa: pessoas do seu círculo com o perfil (mulheres autônomas e empresárias). Uma mensagem pessoal sua, convidando para o diagnóstico, sem preço. Cadastre cada uma em Vendas com a origem "${REDE}" para contar aqui. O chat da mentoria escreve as mensagens para você aprovar.`,["Cadastrar contato","novoRede"]);
+  if(semProp.length)add(1,"📝",`Mandar a proposta para ${semProp.length} pessoa${semProp.length===1?"":"s"} que já fez o diagnóstico`,`Diagnóstico feito há mais de 3 dias e ainda sem proposta: ${semProp.slice(0,3).map(l=>esc(primeiroNome(l.nome))).join(", ")}.`,["Abrir Vendas","vendas"]);
+  if(propParadas.length)add(1,"⏰",`Marcar o próximo passo de ${propParadas.length} proposta${propParadas.length===1?"":"s"} em aberto`,"Proposta sem data de retorno costuma ficar esquecida. Combine um dia para conversar de novo.",["Abrir Vendas","vendas"]);
+  if(conv!==null&&dec.length>=4&&conv<.25)add(1,"🔍",`Fechamento em ${Math.round(conv*100)}%: revisar o que acontece depois do diagnóstico`,"Veja o motivo anotado em quem não fechou. Se for preço, reforce o valor na proposta; se for momento, deixe um retorno marcado para daqui a 2 ou 3 meses.",["Ver quem não fechou","vendas"]);
+  if(ativas.length)add(2,"🎁","Pedir 2 indicações a cada cliente e a cada diagnóstico",`Mesmo quem não fecha pode indicar. Clientes ativas agora: ${ativas.slice(0,4).map(c=>esc(primeiroNome(c.nome))).join(", ")}. Cada uma pode ter um link de indicação só dela.`,["Ver clientes","todas"]);
+  else add(2,"🎁","Pedir 2 indicações a cada diagnóstico","Mesmo quem não fecha pode indicar alguém. Peça no fim da conversa.",["Abrir Vendas","vendas"]);
+  if(vendaPosts.length)add(2,"📣",`Post de venda em ${fmtData(vendaPosts[0].data).slice(0,5)}: responder todo direct no mesmo dia`,`"${esc(vendaPosts[0].titulo)}". O CTA é DIAGNÓSTICO; quem comentar recebe o convite no mesmo dia e vira lead em Vendas.`,["Ver calendário","calendario"]);
+  if(atrasadas.length)add(1,"💰",`${atrasadas.length} mensalidade${atrasadas.length===1?"":"s"} atrasada${atrasadas.length===1?"":"s"}`,"Cobrar com carinho e no mesmo dia ajuda a retenção: atraso que se arrasta costuma virar desistência.",["Ver mensalidades","financeiro"]);
+  add(3,"🗂️","Clientes da contabilidade com perfil pessoa física","Dá para convidar, com cuidado: é você oferecendo um serviço novo, sem usar dados da contabilidade na mentoria.",null);
+  return s.sort((a,b)=>a.urg-b.urg);
+}
+function oQueFazerHtml(){
+  const h=hojeISO();const sem=PLANO_COM.semanas;
+  const atual=sem.find(w=>h>=w[0]&&h<=w[1]);
+  const tot=numsPeriodo(sem[0][0],PLANO_COM.fim);
+  const sug=sugestoesEsc();
+  const linhaPlano=w=>{const n=numsPeriodo(w[0],w[1]);const passou=h>w[1],agora=w===atual;const alvo=w[4];
+    const ok=(alvo.diag==null||n.diag>=alvo.diag)&&(alvo.fech==null||n.fech>=alvo.fech)&&(alvo.conversas==null||n.conversas>=alvo.conversas);
+    return `<tr class="${agora?"pc-agora":""}"><td>${fmtData(w[0]).slice(0,5)} a ${fmtData(w[1]).slice(0,5)}</td><td>${esc(w[2])}</td><td>${esc(w[3])}</td><td class="num">${alvo.fech!=null?`${n.fech} fechada${n.fech===1?"":"s"}`:`${n.diag} diag.${alvo.conversas?` · ${n.conversas} conv.`:""}`}</td><td>${passou||agora?(ok?'<span class="chip ok">ok</span>':passou?'<span class="chip bad">ficou abaixo</span>':'<span class="chip warn">em andamento</span>'):'<span class="chip">depois</span>'}</td></tr>`};
+  return `<section class="panel"><div class="headrow" style="margin-bottom:6px"><div><h3 style="margin:0">O que fazer agora</h3><p class="small muted" style="margin:2px 0 0">Sugestões a partir dos seus números, mais o plano comercial combinado: <b>${esc(PLANO_COM.meta)}</b>.</p></div></div>
+   <div class="oqf">${sug.map(x=>`<div class="oqf-i ${x.urg===0?"urg":""}"><div class="oqf-ic">${x.ic}</div><div class="oqf-t"><b>${x.t}</b><span>${x.por}</span></div>${x.btn?`<button class="btn sm" onclick="${x.btn[1]==="novoRede"?"abrirLeadRede()":`irPara('${x.btn[1]}')`}">${x.btn[0]}</button>`:""}</div>`).join("")}</div>
+   ${h<=PLANO_COM.fim?`<h3 style="margin:18px 0 8px">Plano comercial: dezembro e janeiro</h3>
+   <div class="pc-tot"><div><span>Conversas</span><b class="num">${tot.conversas}<small> / 30</small></b></div><div><span>Diagnósticos</span><b class="num">${tot.diag}<small> / 10</small></b></div><div><span>Propostas</span><b class="num">${tot.prop}</b></div><div><span>Fechadas</span><b class="num">${tot.fech}<small> / 3</small></b></div></div>
+   <div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Semana</th><th>Foco</th><th>Meta</th><th>Feito</th><th></th></tr></thead><tbody>${sem.map(linhaPlano).join("")}</tbody></table></div>
+   <p class="small muted" style="margin:8px 0 0">Conversas = leads cadastrados em Vendas; diagnósticos = leads que entraram na etapa "Conversa de diagnóstico". Precisa de umas 4 a 5 horas por semana: vale bloquear esse tempo na agenda.</p>`:""}
+  </section>`;
+}
+function abrirLeadRede(){abrirLead();setTimeout(()=>{const o=document.getElementById("ld_origem");if(o){o.value=REDE}},50)}
+const _metasEtapa2=VIEWS_EXTRA.metas;
+VIEWS_EXTRA.metas=function(){const h=_metasEtapa2();if(!S.loaded.c)return h;
+  const ancora='<section><h3 style="margin:4px 0 10px">Taxas</h3>';
+  return h.includes(ancora)?h.replace(ancora,oQueFazerHtml()+ancora):h+oQueFazerHtml()};
 render();
 </script>
 
