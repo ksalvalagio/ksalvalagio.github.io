@@ -109,6 +109,12 @@ tr.pc-passou td{opacity:.65}
 .cal-sem-h h3{margin:0;font-size:15px}
 .cal-sem .list .li{border-radius:10px}
 </style>
+<style>
+.fab-lead{position:fixed;right:18px;bottom:18px;z-index:12;border:0;border-radius:999px;padding:12px 18px;background:#B08D57;color:#111827;font:700 15px Figtree,system-ui,sans-serif;box-shadow:0 6px 18px rgba(17,24,39,.25);cursor:pointer}
+.fab-lead span{font-size:18px;margin-right:2px}
+.fab-lead:hover{filter:brightness(1.05)}
+body.menu-aberto .fab-lead{display:none}
+</style>
 </head><body>
 <title>Escritório · Kagio Mentoria Financeira</title>
 <meta name="robots" content="noindex, nofollow">
@@ -307,7 +313,7 @@ const LEAD_ETAPAS={
   perdeu:{nome:"Não fechou",sub:"Guardar o motivo"}
 };
 const ORDEM_LEADS=["novo","diagnostico","proposta","negociando","fechou","perdeu"];
-const ORIGENS=["Instagram","Indicação","Rede de contatos","Site","Diagnóstico online","WhatsApp","Outro"];
+const ORIGENS=["Instagram","Indicação","Rede de contatos","Agendamento online","Site","Diagnóstico online","WhatsApp","Outro"];
 const CHECKLIST=[
   ["contratoEnviado","Contrato enviado pelo Autentique"],
   ["contratoAssinado","Contrato assinado pelas duas partes"],
@@ -1065,7 +1071,7 @@ function ligarKanban(kind,col){
     cl.addEventListener("drop",async e=>{e.preventDefault();cl.classList.remove("over");const id=e.dataTransfer.getData("text/plain");const etapa=cl.dataset.col;
       const arr=kind==="clientes"?S.clientes:S.leads;const it=arr.find(x=>x.id===id);if(!it||it.etapa===etapa)return;
       if(kind==="clientes"&&!confirmaVolta(it,etapa))return;
-      const patch=kind==="clientes"?{etapa,...posicaoAoMudar(it,etapa)}:{etapa,datas:{...(it.datas||{}),[etapa]:hojeISO()}};
+      const patch=kind==="clientes"?{etapa,...posicaoAoMudar(it,etapa)}:{etapa,datas:{...(it.datas||{}),[etapa]:hojeISO()},...(typeof retornoAuto==="function"?retornoAuto(it,etapa):{})};
       if(kind==="clientes"&&etapa==="fase1"&&!it.inicio)patch.inicio=hojeISO();
       it.etapa=etapa;Object.assign(it,patch);render();await salvar(col,id,patch);
       if(kind==="clientes")moverPasta(it,etapa);
@@ -1121,7 +1127,7 @@ function abrirLead(id){
     if(e.submitter?.value!=="ok"){return}
     e.preventDefault();const nome=val("ld_nome").trim();if(!nome){toast("Preencha o nome");return}
     const dados={nome,telefone:val("ld_tel"),email:val("ld_email"),origem:val("ld_origem"),interesse:val("ld_int"),valor:val("ld_valor"),etapa:val("ld_etapa"),proxPasso:val("ld_passo"),proxData:val("ld_data"),notas:val("ld_notas")};
-    {const ant=id?S.leads.find(x=>x.id===id):null;if(!ant||ant.etapa!==dados.etapa)dados.datas={...(ant?.datas||{}),[dados.etapa]:hojeISO()}}
+    {const ant=id?S.leads.find(x=>x.id===id):null;if(!ant||ant.etapa!==dados.etapa){dados.datas={...(ant?.datas||{}),[dados.etapa]:hojeISO()};if((!dados.proxData||dados.proxData<hojeISO())&&typeof retornoAuto==="function")Object.assign(dados,retornoAuto({},dados.etapa))}}
     d.close();if(id)await salvar("leads",id,dados);else await criar("leads",dados);toast("Contato salvo");render();
   });
   const del=d.querySelector("#ld_del");if(del)del.addEventListener("click",async()=>{if(del.dataset.c){d.close();await apagar("leads",id);toast("Contato excluído");render()}else{del.dataset.c=1;del.textContent="Clique de novo para excluir"}});
@@ -1215,7 +1221,7 @@ function abrirCliente(id){
   d.querySelectorAll("[data-plano]").forEach(b=>b.addEventListener("click",()=>{d.close();abrirPlano(c.id,+b.dataset.plano)}));
   const passo=async delta=>{const tot=e.total;const antes={etapa:c.etapa,r:c.reuniao||1};let n=(c.reuniao||1)+delta;if(n<1)n=1;
     const patch={reuniao:n};
-    if(tot&&n>tot&&delta>0){const prox=c.etapa==="fase1"?"fase2":"fase3";patch.etapa=prox;patch.posicoes={...(c.posicoes||{}),[c.etapa]:tot};patch.reuniao=(c.posicoes||{})[prox]||1;toast(`Fase concluída. ${c.nome} foi para ${ETAPAS[prox].nome}`)}
+    if(tot&&n>tot&&delta>0){const prox=c.etapa==="fase1"?"fase2":"fase3";patch.etapa=prox;patch.avaliacaoPedida=c.etapa;patch.posicoes={...(c.posicoes||{}),[c.etapa]:tot};patch.reuniao=(c.posicoes||{})[prox]||1;toast(`Fase concluída. ${c.nome} foi para ${ETAPAS[prox].nome}`)}
     Object.assign(c,patch);await salvar("clientes",c.id,patch);d.close();if(delta>0){toast("Reunião registrada. Monte o plano de ação dela.");abrirPlano(c.id,null,antes)}else abrirCliente(c.id)};
   d.querySelector("#cl_feita")?.addEventListener("click",()=>passo(1));
   d.querySelector("#cl_menos")?.addEventListener("click",()=>passo(-1));
@@ -2113,13 +2119,16 @@ const SUGESTOES_ROT=[
 VIEWS_EXTRA.rotinas=function(){
   const fil=S.filRot||"todas";const cats=["todas",...new Set(S.rotinas.map(r=>r.cat||"Outras"))];
   const ord={atrasada:0,hoje:1,emdia:2,feita:3};
-  const lista=S.rotinas.filter(r=>fil==="todas"||(r.cat||"Outras")===fil).sort((a,b)=>ord[statusRotina(a)]-ord[statusRotina(b)]||String(a.t).localeCompare(b.t));
+  /* dentro de cada setor: atrasadas primeiro (a mais antiga no topo), depois a que vence mais cedo */
+  const quandoVence=r=>{const st=statusRotina(r);return st==="atrasada"?venceRotina(r):st==="hoje"?hojeISO():proximaRotina(r)};
+  const lista=S.rotinas.slice().sort((a,b)=>quandoVence(a).localeCompare(quandoVence(b))||ord[statusRotina(a)]-ord[statusRotina(b)]||String(a.t).localeCompare(b.t));
   const prox=r=>{const p=proximaRotina(r);return `${fmtData(p).slice(0,5)} (${["dom","seg","ter","qua","qui","sex","sáb"][new Date(p+"T12:00:00").getDay()]})`};
   const chipDe=(st,r)=>st==="atrasada"?'<span class="chip bad">atrasada</span>':st==="hoje"?'<span class="chip warn">para fazer hoje</span>':st==="feita"?`<span class="chip ok">feita · próxima ${prox(r)}</span>`:`<span class="chip">próxima ${prox(r)}</span>`;
   return `<div class="headrow"><div><h2>Rotinas</h2><p>As tarefas que se repetem. Marque quando fizer: na próxima vez, ela volta sozinha para a lista.</p></div><div class="row"><button class="btn primary" onclick="abrirRotina()">+ Nova rotina</button></div></div>
   ${!S.loaded.r?`<div class="panel muted">Carregando…</div>`:!S.rotinas.length?`<div class="panel"><p style="margin:0 0 10px">Você ainda não tem rotinas. Quer começar com algumas sugestões? Depois dá para editar ou apagar.</p><button class="btn" onclick="criarSugestoesRot()">Adicionar ${SUGESTOES_ROT.length} sugestões</button></div>`:`
-  ${cats.length>2?`<div class="ac-abas">${cats.map(c=>`<button class="${fil===c?"on":""}" onclick="S.filRot='${esc(c)}';render()">${c==="todas"?"Todas":esc(c)}</button>`).join("")}</div>`:""}
-  <div class="list">${lista.map(r=>{const st=statusRotina(r);return `<div class="li ${st==="feita"?"rot-feita":""}"><input type="checkbox" class="rot-ck" ${st==="feita"?"checked":""} onchange="marcarRotina('${r.id}',this.checked)" aria-label="Feita"><div class="what"><div><b>${esc(r.t)}</b></div><div class="muted small">${quandoRotina(r)} · ${esc(r.cat||"Outras")}${r.ultima?` · última vez ${fmtData(r.ultima).slice(0,5)}`:""}</div></div>${chipDe(st,r)}<button class="btn sm ghost" onclick="abrirRotina('${r.id}')">Editar</button></div>`}).join("")}</div>`}`;
+  ${["Comercial","Operação","Financeiro","Marketing","Outras"].filter(c=>lista.some(r=>(r.cat||"Outras")===c)).map(c=>{const l=lista.filter(r=>(r.cat||"Outras")===c);const at=l.filter(r=>statusRotina(r)==="atrasada").length;
+    return `<section class="panel cal-sem"><div class="cal-sem-h"><h3>${c}</h3><span class="small muted">${at?`<b style="color:var(--bad)">${at} atrasada${at===1?"":"s"}</b> · `:""}${l.length} ${l.length===1?"rotina":"rotinas"}</span></div>
+    <div class="list">${l.map(r=>{const st=statusRotina(r);return `<div class="li ${st==="feita"?"rot-feita":""}"><input type="checkbox" class="rot-ck" ${st==="feita"?"checked":""} onchange="marcarRotina('${r.id}',this.checked)" aria-label="Feita"><div class="what"><div><b>${esc(r.t)}</b></div><div class="muted small">${quandoRotina(r)}${r.ultima?` · última vez ${fmtData(r.ultima).slice(0,5)}`:""}</div></div>${chipDe(st,r)}<button class="btn sm ghost" onclick="abrirRotina('${r.id}')">Editar</button></div>`}).join("")}</div></section>`}).join("")}`}`;
 };
 async function marcarRotina(id,feita){const r=S.rotinas.find(x=>x.id===id);if(!r)return;const ultima=feita?hojeISO():(r.anterior||"");const p=feita?{ultima,anterior:r.ultima||""}:{ultima};Object.assign(r,p);render();await salvar("rotinas",id,p)}
 async function criarSugestoesRot(){for(const r of SUGESTOES_ROT)await criar("rotinas",{...r,ultima:""});toast("Rotinas criadas")}
@@ -2647,6 +2656,118 @@ pendenciasEsc=function(){const p=_pendMenu();p.clientes=[clientesComPendencia().
   const resto=MENU_ESC.filter(m=>!ordem.includes(m));
   MENU_ESC.splice(0,MENU_ESC.length,...ordem.slice(0,-1),...resto,ordem[ordem.length-1]);
   MENU_ESC.forEach(m=>m.itens&&m.itens.sort((a,b)=>a[1].localeCompare(b[1],"pt-BR")));})();
+render();
+</script>
+
+<script>
+/* ===== Extras (12/2026): retorno automático nos leads, + Lead rápido, backup semanal, agendamento, avaliações ===== */
+
+/* ---------- retorno automático ao mudar o lead de etapa ---------- */
+const RETORNO_AUTO={diagnostico:[2,"Mandar a proposta"],proposta:[3,"Retorno da proposta"],negociando:[3,"Retomar a conversa"]};
+function retornoAuto(lead,etapa){const r=RETORNO_AUTO[etapa];if(!r)return {};
+  if(lead&&lead.etapa===etapa&&lead.proxData&&lead.proxData>=hojeISO())return {};
+  return {proxData:somaDias(hojeISO(),r[0]),proxPasso:r[1]}}
+
+/* ---------- + Lead rápido (botão fixo, pensado para o celular) ---------- */
+function leadRapido(){
+  const d=document.getElementById("dlg");
+  d.innerHTML=`<form method="dialog" id="fLr"><div class="dlg-h"><div><span class="eyebrow">Vendas</span><h2>Lead rápido</h2></div><button class="btn ghost sm" value="x" formnovalidate>Fechar</button></div>
+  <div class="dlg-b"><div class="form">
+    <label class="f full">Nome<input id="lr_nome" required autocomplete="off"></label>
+    <label class="f">WhatsApp<input id="lr_tel" inputmode="tel" autocomplete="off"></label>
+    <label class="f">De onde veio<select id="lr_origem">${ORIGENS.map(o=>`<option ${o==="Instagram"?"selected":""}>${o}</option>`).join("")}</select></label>
+    <label class="f full">Observação (opcional)<input id="lr_obs" placeholder="ex.: comentou DIAGNÓSTICO no post de 10/12"></label>
+  </div></div>
+  <div class="dlg-f"><span class="small muted" style="flex:1">Entra em Vendas como "Novo contato", com retorno para hoje.</span><button class="btn primary" value="ok">Salvar lead</button></div></form>`;
+  d.querySelector("#fLr").addEventListener("submit",async ev=>{if(ev.submitter?.value!=="ok")return;ev.preventDefault();
+    const nome=d.querySelector("#lr_nome").value.trim();if(!nome){toast("Escreva o nome");return}
+    const dados={nome,telefone:d.querySelector("#lr_tel").value.trim(),origem:d.querySelector("#lr_origem").value,etapa:"novo",interesse:"PF",
+      notas:d.querySelector("#lr_obs").value.trim(),proxPasso:"Chamar no WhatsApp",proxData:hojeISO(),datas:{novo:hojeISO()}};
+    d.close();const id=await criar("leads",dados);if(id)toast(`${primeiroNome(nome)} entrou em Vendas`)});
+  d.showModal();setTimeout(()=>d.querySelector("#lr_nome")?.focus(),50);
+}
+(function(){const b=document.createElement("button");b.type="button";b.className="fab-lead";b.innerHTML='<span aria-hidden="true">+</span> Lead';b.title="Cadastrar um lead rápido";b.addEventListener("click",leadRapido);document.body.appendChild(b)})();
+
+/* ---------- backup semanal automático (roda sozinho ao abrir o escritório, 1 vez a cada 7 dias) ---------- */
+async function fazerBackupAgora(manual){
+  const m=await mcpEsc();if(!m){if(manual)toast("A ponte com o Google não respondeu.");return}
+  const st=document.getElementById("bk_msg");if(st)st.textContent="Fazendo o backup…";
+  try{const r=(await m.callTool("Backup","fazer",{})).payload;
+    await salvar("config","geral",{ultimoBackup:hojeISO(),ultimoBackupUrl:r.pasta||""});S.cfg.ultimoBackup=hojeISO();S.cfg.ultimoBackupUrl=r.pasta||"";
+    if(st)st.innerHTML=`Backup feito: ${r.documentos} registros salvos em <a href="${esc(r.pasta)}" target="_blank" rel="noopener">${esc(r.nome)}</a>.`;if(manual)toast("Backup feito ✓")}
+  catch(e){console.error(e);if(st)st.textContent="Não consegui fazer o backup: "+(e?.message||e?.code||e);if(manual)toast("Não consegui fazer o backup")}
+}
+(async function(){for(let i=0;i<150&&!(S.cfgOk&&mcp);i++)await new Promise(r=>setTimeout(r,200));
+  if(!S.cfgOk||!mcp)return;const u=S.cfg.ultimoBackup;if(!u||diasAte(u)<=-7)setTimeout(()=>fazerBackupAgora(false),4000)})();
+
+/* ---------- agendamento do diagnóstico pela própria lead (agenda de horários do Google) ---------- */
+const _msgWhatsLeadOrig=msgWhatsLead;
+msgWhatsLead=function(l){const t=_msgWhatsLeadOrig(l);const link=S.cfg.linkAgendamento;
+  return /^https:\/\//.test(link||"")?t.replace(/Pode ser essa semana\?$/,"")+`\n\nPara facilitar, você mesma escolhe o melhor dia e horário aqui: ${link}`:t};
+const AGEND_FEITOS=new Set();
+async function leadsDoAgendamento(){
+  const tit=normaliza(S.cfg.tituloAgendamento||"diagnostico");if(!S.loaded.l||!S.loaded.c||!db)return;
+  const meus=new Set(DONAS_ESC.map(e=>e.toLowerCase()));
+  const conhecidos=new Set([...S.leads,...S.clientes].map(x=>String(x.email||"").trim().toLowerCase()).filter(Boolean));
+  const evIds=new Set(S.leads.map(l=>l.agendamentoId).filter(Boolean));
+  for(const ev of (S.cal.events||[])){
+    if(!normaliza(ev.summary).includes(tit)||evIds.has(ev.id)||AGEND_FEITOS.has(ev.id))continue;
+    const quem=(ev.attendees||[]).map(a=>String(a.email||"").toLowerCase()).find(e=>e&&!meus.has(e));
+    if(!quem||conhecidos.has(quem))continue;
+    AGEND_FEITOS.add(ev.id);
+    const dia=(ev.start?.dateTime||ev.start?.date||"").slice(0,10)||hojeISO();
+    const nome=quem.split("@")[0].replace(/[._-]+/g," ").replace(/\d+/g,"").trim().replace(/\b\w/g,c=>c.toUpperCase())||quem;
+    await criar("leads",{nome,email:quem,origem:"Agendamento online",etapa:"diagnostico",interesse:"PF",agendamentoId:ev.id,
+      datas:{novo:hojeISO(),diagnostico:dia},proxData:dia,proxPasso:"Conversa de diagnóstico (marcada pelo link)",notas:`Marcou o diagnóstico pelo link de agendamento para ${fmtData(dia)}. Confira o nome e o WhatsApp na descrição do evento no Google Agenda.`});
+    toast(`Novo diagnóstico marcado pelo link: ${nome}`);
+  }
+}
+const DONAS_ESC=["contato@kagiocont.com.br"];
+const _renderAgendaOrig=renderAgendaParts;
+renderAgendaParts=function(){_renderAgendaOrig();if(S.cfg.linkAgendamento)leadsDoAgendamento().catch(e=>console.error(e))};
+
+/* ---------- avaliação no fim de cada fase ---------- */
+function pedirAvaliacao(cid,fase){const c=S.clientes.find(x=>x.id===cid);if(!c)return;
+  salvar("clientes",cid,{avaliacaoPedida:fase||c.etapa});toast(`Avaliação liberada na Área da cliente de ${primeiroNome(c.nome)}`)}
+function avaliacoesTodas(){return S.clientes.flatMap(c=>Object.values(c.avaliacoes||{}).map(a=>({...a,c})))}
+const _taxasOrig=taxasEsc;
+taxasEsc=function(){const t=_taxasOrig();const av=avaliacoesTodas();
+  t.push([av.length?(av.reduce((s,a)=>s+num(a.nota),0)/av.length).toFixed(1).replace(".",","):"—","Satisfação (0 a 10)",av.length?`média de ${av.length} ${av.length===1?"avaliação":"avaliações"} de fim de fase`:"aparece quando a primeira cliente avaliar uma fase"]);return t};
+const _metasExtras=VIEWS_EXTRA.metas;
+VIEWS_EXTRA.metas=function(){const h=_metasExtras();const av=avaliacoesTodas().sort((a,b)=>String(b.data).localeCompare(String(a.data)));if(!av.length)return h;
+  return h+`<section class="panel"><h3>Avaliações das clientes</h3><div class="list">${av.slice(0,10).map(a=>`<div class="li"><div class="when"><b style="font-size:20px">${esc(a.nota)}</b><div class="muted small">/10</div></div><div class="what"><div><b>${esc(a.c.nome)}</b> <span class="muted small">· ${esc(ETAPAS[a.fase]?.nome||a.fase)} · ${fmtData(a.data)}</span></div>${a.comentario?`<div class="small" style="margin-top:3px">"${esc(a.comentario)}"</div>`:""}<div class="chips" style="margin-top:4px">${a.autoriza?'<span class="chip ok">pode usar como depoimento</span>':'<span class="chip">não autorizou depoimento</span>'}</div></div></div>`).join("")}</div></section>`};
+
+/* card do Acompanhamento: mostra a avaliação e permite liberar a qualquer momento */
+const _cardAcompOrig=cardAcomp;
+cardAcomp=function(c){const h=_cardAcompOrig(c);const ped=c.avaliacaoPedida;const av=ped&&c.avaliacoes?.[ped];const ult=Object.values(c.avaliacoes||{}).sort((a,b)=>String(b.data).localeCompare(String(a.data)))[0];
+  const linha=ped&&!av?`<div class="small" style="color:var(--link)">⭐ Avaliação da ${esc(ETAPAS[ped]?.nome||ped)} liberada na Área da cliente, aguardando resposta</div>`
+    :ult?`<div class="small">⭐ Última avaliação: <b>${esc(ult.nota)}/10</b> (${esc(ETAPAS[ult.fase]?.nome||ult.fase)})</div>`:"";
+  return h.replace('<div class="row"><button class="btn sm" onclick="abrirCliente(',`${linha}<div class="row"><button class="btn sm" onclick="abrirCliente(`)
+    .replace(/(<\/div>\s*<\/article>)$/,`<button class="btn sm ghost" onclick="pedirAvaliacao('${c.id}')" title="Libera a avaliação da fase atual na Área da cliente">Pedir avaliação</button>$1`)};
+/* Mensagens prontas: aviso para a cliente responder a avaliação */
+TIPOS_MSG.push(["avaliacao","Pedido de avaliação da fase","Avisa que a avaliação da fase está liberada na Área da cliente. Libere antes em Acompanhamento › Pedir avaliação (ela também é liberada sozinha quando a cliente termina uma fase)."]);
+const _msgPorTipoOrig=msgPorTipo;
+msgPorTipo=function(tipo,c){if(tipo!=="avaliacao")return _msgPorTipoOrig(tipo,c);if(!c)return "";
+  return `Oi, ${primeiroNome(c.nome)}! Tudo bem? 😊\n\nQueria muito saber como está sendo a mentoria para você. Deixei uma avaliação rapidinha (leva 1 minuto) na sua *Área da cliente*:\n${AREA_CLIENTE}\n\nSua opinião me ajuda a melhorar cada reunião. Obrigada! 💛`};
+
+/* ---------- Ajustes: backup, agendamento ---------- */
+const _ajustesOrig=vAjustes;
+VIEWS_EXTRA.ajustes=function(){const h=_ajustesOrig();const c=S.cfg;
+  const extra=`<fieldset class="panel"><legend>Agendamento do diagnóstico</legend><div class="form">
+    <label class="f full">Link da sua agenda de horários (Google Agenda)<input id="cx_agend" type="url" value="${esc(c.linkAgendamento||"")}" placeholder="https://calendar.app.google/…"></label>
+    <label class="f">Palavra do título do evento<input id="cx_titag" value="${esc(c.tituloAgendamento||"Diagnóstico")}"></label>
+    <p class="small muted full" style="margin:0">Com o link preenchido: ele entra na mensagem de WhatsApp para leads, e quem marcar pelo link vira lead em Vendas sozinho (na etapa "Conversa de diagnóstico"), desde que o título do evento tenha essa palavra.</p></div>
+    <div class="row" style="margin-top:8px"><button type="button" class="btn sm" id="cx_salvar">Salvar agendamento</button></div></fieldset>
+  <fieldset class="panel"><legend>Backup do banco</legend><p class="small" style="margin:0 0 8px">Toda semana, ao abrir o escritório, uma cópia de tudo (leads, clientes, financeiro, ajustes, rotinas e calendário) vai para o seu Google Drive, na pasta "Escritório Kagio - backups do banco". Ficam as 12 cópias mais recentes.</p>
+    <p class="small muted" id="bk_msg" style="margin:0 0 8px">${c.ultimoBackup?`Último backup: ${fmtData(c.ultimoBackup)}${c.ultimoBackupUrl?` · <a href="${esc(c.ultimoBackupUrl)}" target="_blank" rel="noopener">abrir a pasta</a>`:""}`:"Ainda não foi feito nenhum backup."}</p>
+    <button type="button" class="btn sm" onclick="fazerBackupAgora(true)">Fazer backup agora</button></fieldset>`;
+  return h.replace('<form id="fCf"',extra+'<form id="fCf"')};
+const _posAjustes=pos.ajustes;
+pos.ajustes=function(){_posAjustes?.();document.getElementById("cx_salvar")?.addEventListener("click",async()=>{
+  const link=document.getElementById("cx_agend").value.trim();if(link&&!/^https:\/\//.test(link)){toast("O link precisa começar com https://");return}
+  const tit=document.getElementById("cx_titag").value.trim()||"Diagnóstico";
+  await salvar("config","geral",{linkAgendamento:link,tituloAgendamento:tit});S.cfg.linkAgendamento=link;S.cfg.tituloAgendamento=tit;toast("Agendamento salvo")})};
+
 render();
 </script>
 

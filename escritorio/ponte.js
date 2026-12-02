@@ -106,6 +106,13 @@ function reunioesFeitas(c) {
 }
 let CFG = {};
 const linkOk = (u) => /^https:\/\//.test(String(u || "")) ? String(u) : "";
+// Último plano de ação, para a cliente ver e marcar o que já fez na Área da cliente
+function ultimoPlano(c) {
+  const pl = Array.isArray(c.planos) ? c.planos : [];
+  const p = pl[pl.length - 1];
+  if (!p) return null;
+  return { n: p.n || pl.length, tema: p.tema || "", data: p.data || "", itens: (p.itens || []).filter((i) => String(i.t || "").trim()).map((i) => ({ t: String(i.t).trim(), ok: !!i.ok })) };
+}
 function resumoDaCliente(c) {
   const prox = c.proxReuniao?.quando && c.proxReuniao.quando >= hoje() ? { quando: c.proxReuniao.quando, hora: c.proxReuniao.hora || "", link: c.proxReuniao.link || "" } : null;
   const sub = c.drive?.sub || {};
@@ -120,6 +127,9 @@ function resumoDaCliente(c) {
     jornada: { inicio: c.inicio || "", feitas: reunioesFeitas(c) },
     pastas: { planos: sub.planos || "", planilhas: sub.planilhas || "", documentos: sub.documentos || "", contrato: sub.contrato || "" },
     sistema: { web: linkOk(c.links?.painel) || linkOk(CFG.linkSistemaWeb), android: linkOk(CFG.linkSistemaAndroid), ios: linkOk(CFG.linkSistemaIOS) },
+    cid: c._id || "",
+    plano: ultimoPlano(c),
+    avaliacao: c.avaliacaoPedida ? { fase: c.avaliacaoPedida, nomeFase: NOME_FASE[c.avaliacaoPedida] || "", feita: !!(c.avaliacoes && c.avaliacoes[c.avaliacaoPedida]) } : null,
   };
 }
 const ultimoResumo = new Map();
@@ -129,7 +139,7 @@ function sincronizarPortal() {
       const c = d.data();
       const email = String(c.email || "").trim().toLowerCase();
       if (!/^[^\s@\/]+@[^\s@\/]+\.[^\s@\/]+$/.test(email)) return;
-      const r = resumoDaCliente(c);
+      const r = resumoDaCliente({ ...c, _id: d.id });
       const j = JSON.stringify(r);
       if (ultimoResumo.get(email) === j) return;
       try {

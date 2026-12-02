@@ -44,6 +44,15 @@ main{padding:16px;max-width:640px;margin:0 auto}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
 .card h2{margin:0 0 10px;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--gold-deep)}
 .vazio{color:var(--muted);font-size:14px;margin:0}
+.pl-prog{height:8px;background:#EDE7DC;border-radius:99px;overflow:hidden}.pl-prog i{display:block;height:100%;background:var(--gold)}
+.pl-item{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line);font-size:15px;cursor:pointer}
+.pl-item input{width:20px;height:20px;flex:none;margin-top:1px;accent-color:var(--gold)}
+.pl-item.ok span{text-decoration:line-through;color:var(--muted)}
+.aval{border-color:var(--gold)}
+.nps{display:grid;grid-template-columns:repeat(11,1fr);gap:4px;margin-bottom:10px}
+.nps button{padding:9px 0;border:1px solid var(--line);border-radius:8px;background:#fff;font:700 14px Figtree,sans-serif;cursor:pointer;color:var(--navy)}
+.nps button[aria-pressed="true"]{background:var(--navy);color:var(--cream);border-color:var(--navy)}
+.aval textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:10px;font:15px Figtree,sans-serif;margin-bottom:4px}
 .prox{display:flex;gap:14px;align-items:center}
 .data{background:var(--navy);color:var(--cream);border-radius:12px;padding:8px 12px;text-align:center;min-width:64px}
 .data b{display:block;font-size:24px;line-height:1}.data span{font-size:11px;text-transform:uppercase;letter-spacing:1px}
@@ -238,6 +247,10 @@ function telaInicio() {
     if (/^https:\/\//.test(R.prox.link || "")) h += `<div style="margin-top:12px"><a class="btn sm" href="${esc(R.prox.link)}" target="_blank" rel="noopener">Entrar na reunião</a></div>`;
   } else h += `<p class="vazio">Ainda não tem reunião marcada. Assim que for agendada, ela aparece aqui.</p>`;
   h += `</div>`;
+  // avaliação no fim da fase
+  h += avaliacaoHtml();
+  // plano de ação
+  h += planoHtml();
   // jornada
   h += jornadaHtml();
   // atalhos
@@ -246,6 +259,48 @@ function telaInicio() {
   h += botaoSistema();
   return h;
 }
+
+// Plano de ação: a cliente marca o que já colocou em prática (vai direto para a ficha dela no escritório)
+function planoHtml() {
+  const p = R.plano;
+  if (!p || !(p.itens || []).length) return "";
+  const feitos = p.itens.filter((i) => i.ok).length;
+  return `<div class="card"><h2>Seu plano de ação${p.n ? " nº " + esc(p.n) : ""}</h2>
+    ${p.tema ? `<p class="vazio" style="margin:-4px 0 10px">${esc(p.tema)}</p>` : ""}
+    <div class="pl-prog"><i style="width:${Math.round(feitos / p.itens.length * 100)}%"></i></div>
+    <p class="vazio" style="margin:6px 0 10px">${feitos} de ${p.itens.length} ${feitos === 1 ? "feita" : "feitas"}. Marque o que você já colocou em prática.</p>
+    ${p.itens.map((it, k) => `<label class="pl-item ${it.ok ? "ok" : ""}"><input type="checkbox" data-pl="${k}" ${it.ok ? "checked" : ""}><span>${esc(it.t)}</span></label>`).join("")}</div>`;
+}
+// Avaliação rápida no fim de cada fase
+let notaEscolhida = null;
+function avaliacaoHtml() {
+  const a = R.avaliacao;
+  if (!a || !a.fase) return "";
+  if (a.feita) return "";
+  return `<div class="card aval"><h2>Como foi a ${esc(a.nomeFase || "fase")}?</h2>
+    <p class="vazio" style="margin:0 0 10px">De 0 a 10, quanto você indicaria a mentoria para uma amiga?</p>
+    <div class="nps">${Array.from({ length: 11 }, (_, n) => `<button type="button" data-nota="${n}" aria-pressed="${notaEscolhida === n}">${n}</button>`).join("")}</div>
+    <textarea id="av-coment" rows="3" placeholder="Conta com as suas palavras: o que mudou para você? (opcional)"></textarea>
+    <label class="pl-item" style="border:0;padding:6px 0"><input type="checkbox" id="av-aut"><span>Autorizo a Kariny a usar o meu comentário como depoimento, sem o meu sobrenome.</span></label>
+    <button type="button" class="btn gold sm" id="av-enviar" ${notaEscolhida === null ? "disabled" : ""}>Enviar avaliação</button></div>`;
+}
+$("tela").addEventListener("change", async (e) => {
+  const cb = e.target.closest("[data-pl]"); if (!cb) return;
+  const k = +cb.dataset.pl; const ok = cb.checked;
+  cb.disabled = true;
+  try { const r = await ponte("marcarPlano", { indice: k, ok }); if (r && r.plano) R.plano = r.plano; else R.plano.itens[k].ok = ok; if (ok) toast("Boa! Marcado como feito ✓"); }
+  catch (err) { console.error(err); cb.checked = !ok; toast(err && err.message ? err.message : "Não deu para salvar agora. Tente de novo."); }
+  desenhar();
+});
+$("tela").addEventListener("click", async (e) => {
+  const nb = e.target.closest("[data-nota]");
+  if (nb) { notaEscolhida = +nb.dataset.nota; const c = $("av-coment")?.value || ""; const a = $("av-aut")?.checked; desenhar(); if ($("av-coment")) $("av-coment").value = c; if ($("av-aut")) $("av-aut").checked = !!a; return; }
+  if (e.target.closest("#av-enviar")) {
+    const b = $("av-enviar"); b.disabled = true; b.textContent = "Enviando…";
+    try { await ponte("avaliar", { nota: notaEscolhida, comentario: $("av-coment").value, autoriza: $("av-aut").checked }); R.avaliacao.feita = true; notaEscolhida = null; desenhar(); toast("Obrigada pela avaliação! 💛"); }
+    catch (err) { console.error(err); b.disabled = false; b.textContent = "Enviar avaliação"; toast(err && err.message ? err.message : "Não deu para enviar agora. Tente de novo."); }
+  }
+});
 
 function jornadaHtml() {
   const ordem = ["fase1", "fase2", "fase3"];
