@@ -1298,7 +1298,7 @@ function vContratos(){
       <label class="f full" id="wr_end">Endereço completo<input id="ct_end" placeholder="Rua, nº, bairro, cidade/UF, CEP"></label></div></fieldset>
     <fieldset id="fs_pj"><legend>Empresa</legend><div class="form">
       <label class="f full">Razão social<input id="ct_razao"></label>
-      <label class="f">CNPJ<input id="ct_cnpj" inputmode="numeric"></label>
+      <label class="f">CNPJ<input id="ct_cnpj" autocapitalize="characters" placeholder="00.000.000/0000-00"></label>
       <label class="f">E-mail da empresa<input id="ct_emailpj" type="email" placeholder="se vazio, usa o da pessoa"></label>
       <label class="f">Celular da empresa<input id="ct_telpj" inputmode="tel" placeholder="se vazio, usa o da pessoa"></label>
       <label class="f full">Endereço da sede<input id="ct_endpj"></label></div>
@@ -2470,6 +2470,28 @@ const _metasEtapa2=VIEWS_EXTRA.metas;
 VIEWS_EXTRA.metas=function(){const h=_metasEtapa2();if(!S.loaded.c)return h;
   const ancora='<section><h3 style="margin:4px 0 10px">Taxas</h3>';
   return h.includes(ancora)?h.replace(ancora,oQueFazerHtml()+ancora):h+oQueFazerHtml()};
+render();
+</script>
+
+<script>
+/* ===== Máscaras: CPF, CNPJ e celular se formatam sozinhos enquanto você digita (12/2026) ===== */
+function fmtCPF(v){const d=String(v||"").replace(/\D/g,"").slice(0,11);
+  return d.replace(/^(\d{3})(\d)/,"$1.$2").replace(/^(\d{3})\.(\d{3})(\d)/,"$1.$2.$3").replace(/\.(\d{3})(\d{1,2})$/,".$1-$2")}
+/* CNPJ: desde jul/2026 pode ser alfanumérico (12 primeiras posições com letras e números; os 2 dígitos verificadores, só números) */
+function fmtCNPJ(v){const c=String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,"");const base=c.slice(0,12),dv=c.slice(12).replace(/\D/g,"").slice(0,2);const d=base+dv;
+  return d.replace(/^([A-Z0-9]{2})([A-Z0-9])/,"$1.$2").replace(/^([A-Z0-9]{2})\.([A-Z0-9]{3})([A-Z0-9])/,"$1.$2.$3").replace(/^([A-Z0-9]{2}\.[A-Z0-9]{3}\.[A-Z0-9]{3})([A-Z0-9])/,"$1/$2").replace(/^([A-Z0-9]{2}\.[A-Z0-9]{3}\.[A-Z0-9]{3}\/[A-Z0-9]{4})(\d{1,2})$/,"$1-$2")}
+function fmtFone(v){let d=String(v||"").replace(/\D/g,"");if(d.length>11&&d.startsWith("55"))d=d.slice(2);d=d.slice(0,11);
+  if(!d)return "";if(d.length<=2)return "("+d;const ddd=d.slice(0,2),r=d.slice(2);
+  if(r.length<=4)return `(${ddd}) ${r}`;const corte=r.length>8?5:4;return `(${ddd}) ${r.slice(0,corte)}-${r.slice(corte)}`}
+const MASC_TIPO=el=>{const id=el.id||"";if(/cpf$/.test(id))return fmtCPF;if(/cnpj$/.test(id))return fmtCNPJ;if(/(tel|telpj)$/.test(id)||el.getAttribute("inputmode")==="tel")return fmtFone;return null};
+document.addEventListener("input",e=>{const el=e.target;if(!(el instanceof HTMLInputElement))return;const f=MASC_TIPO(el);if(!f)return;
+  if(e.inputType&&e.inputType.startsWith("delete"))return;
+  const novo=f(el.value);if(novo!==el.value){el.value=novo;try{el.setSelectionRange(novo.length,novo.length)}catch(err){}}});
+document.addEventListener("blur",e=>{const el=e.target;if(!(el instanceof HTMLInputElement))return;const f=MASC_TIPO(el);if(f&&el.value)el.value=f(el.value)},true);
+function mascararTela(){document.querySelectorAll("input").forEach(el=>{const f=MASC_TIPO(el);if(f&&el.value&&(f===fmtCNPJ?/^[\dA-Za-z\s.\/-]+$/:/^[\d\s().\/-]+$/).test(el.value))el.value=f(el.value)})}
+document.addEventListener("change",e=>{if(e.target instanceof HTMLSelectElement)setTimeout(mascararTela,30)});
+const _renderMasc=render;render=function(){_renderMasc();mascararTela()};
+new MutationObserver(()=>{const d=document.getElementById("dlg");if(d?.open)mascararTela()}).observe(document.getElementById("dlg"),{childList:true});
 render();
 </script>
 
