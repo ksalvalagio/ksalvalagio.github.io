@@ -115,12 +115,23 @@ tr.pc-passou td{opacity:.65}
 .fab-lead:hover{filter:brightness(1.05)}
 body.menu-aberto .fab-lead{display:none}
 </style>
+<style>
+.depo-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px;margin-top:10px}
+.depo-card{aspect-ratio:4/5;background:#111827;color:#F2EFEA;border-radius:14px;padding:28px 26px;position:relative;display:flex;flex-direction:column;box-shadow:var(--shadow);outline:1.5px solid #B08D57;outline-offset:-12px;overflow:hidden}
+.depo-aspas{font:700 90px/0.8 Figtree,sans-serif;color:#B08D57;margin-bottom:6px}
+.depo-txt{font-size:16px;line-height:1.5;margin:0;flex:1;overflow:hidden}
+.depo-est{color:#B08D57;font-size:18px;letter-spacing:2px;margin-top:10px}
+.depo-nome{font-weight:800;font-size:18px;margin-top:4px}
+.depo-sub{font-size:12px;color:#C9C3B8}
+.depo-marca{display:flex;justify-content:space-between;align-items:baseline;margin-top:14px;font-size:12px}
+.depo-marca b{letter-spacing:4px}.depo-marca span{color:#B08D57;font-weight:600}
+</style>
 </head><body>
 <title>Escritório · Kagio Mentoria Financeira</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <script>window.__ponte=new Promise(function(r){window.__ponteOk=r});window.claude={use:function(n){return window.__ponte.then(function(api){return api(n)})}};</script>
-<script type="module" src="/escritorio/ponte.js?v=202612021757"></script>
+<script type="module" src="/escritorio/ponte.js?v=202612021901"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
@@ -441,7 +452,7 @@ async function iniciarDb(){
   sub("financeiro","f",v=>S.fin=v);
   db.doc("config/geral").onSnapshot(s=>{if(s.exists){S.cfg={...CFG_PADRAO,...s.data()}}const primeira=!S.cfgOk;S.cfgOk=true;if(primeira&&!document.getElementById("dlg").open)render();else aoMudarDados("cfg")},()=>{S.cfgOk=true});
 }
-const TABS_LISTA=["inicio","vendas","clientes","financeiro","acompanhamento","todas","rotinas","metas","calendario"];
+const TABS_LISTA=["inicio","vendas","clientes","financeiro","acompanhamento","todas","rotinas","metas","calendario","plano","depoimentos"];
 document.getElementById("dlg").addEventListener("close",()=>{if(TABS_LISTA.includes(S.tab))setTimeout(render,0)});
 function aoMudarDados(qual){
   if(S.loaded.c&&mcp&&!contratosVerificados)setTimeout(verificarContratosPendentes,1500);
@@ -1903,7 +1914,7 @@ pos.ajustes=()=>{
 };
 
 /* ============ início ============ */
-try{const t=localStorage.getItem("kagio-tab");if(t&&["inicio","vendas","clientes","agenda","contratos","boasvindas","financeiro","ajustes","acompanhamento","todas","rotinas","metas","calendario"].includes(t))S.tab=t}catch(e){}
+try{const t=localStorage.getItem("kagio-tab");if(t&&["inicio","vendas","clientes","agenda","contratos","boasvindas","financeiro","ajustes","acompanhamento","todas","rotinas","metas","calendario","plano","depoimentos"].includes(t))S.tab=t}catch(e){}
 render();
 iniciarDb();
 iniciarAgenda();
@@ -2778,6 +2789,75 @@ pos.ajustes=function(){_posAjustes?.();document.getElementById("cx_salvar")?.add
   const tit=document.getElementById("cx_titag").value.trim()||"Diagnóstico";
   await salvar("config","geral",{linkAgendamento:link,tituloAgendamento:tit});S.cfg.linkAgendamento=link;S.cfg.tituloAgendamento=tit;toast("Agendamento salvo")})};
 
+render();
+</script>
+
+<script>
+/* ===== Metas e resultados em três telas: Depoimentos, Indicadores e Plano comercial (12/2026) ===== */
+
+/* Indicadores: termômetro, taxas, funil, clientes por etapa e resultado (a tela "metas" original, sem o plano e sem as avaliações) */
+VIEWS_EXTRA.metas=function(){
+  return _metasEtapa2().replace("<h2>Metas e resultados</h2><p>Como o negócio está indo: a meta do mês, as taxas que importam e o resultado de cada mês.</p>",
+    "<h2>Indicadores</h2><p>Como o negócio está indo: a meta do mês, as taxas que importam e o resultado de cada mês.</p>");
+};
+/* Plano comercial: o que fazer agora + metas da semana e do mês */
+VIEWS_EXTRA.plano=function(){
+  if(!S.loaded.c)return `<div class="panel muted">Carregando…</div>`;
+  const meta=Math.max(1,num(S.cfg.metaClientes)||2);
+  return `<div class="headrow"><div><h2>Plano comercial</h2><p>O que fazer agora, a meta da semana (o que depende de você) e os fechamentos do mês.</p></div><div class="row"><span class="chip ouro">Meta: ${meta} ${meta===1?"cliente nova":"clientes novas"} por mês</span><button class="btn sm" onclick="irPara('ajustes')">Editar meta</button></div></div>
+  ${oQueFazerHtml()}`;
+};
+
+/* ---------- Depoimentos ---------- */
+const nomeDepo=c=>primeiroNome(c.nome);
+function depoimentos(){return avaliacoesTodas().filter(a=>String(a.comentario||"").trim()).sort((a,b)=>String(b.data).localeCompare(String(a.data)))}
+function estrelas(n){const e=Math.round(num(n)/2);return "★".repeat(e)+"☆".repeat(5-e)}
+VIEWS_EXTRA.depoimentos=function(){
+  const todas=avaliacoesTodas();const dep=depoimentos();const ok=dep.filter(a=>a.autoriza),nao=dep.filter(a=>!a.autoriza);
+  const media=todas.length?(todas.reduce((s,a)=>s+num(a.nota),0)/todas.length).toFixed(1).replace(".",","):"—";
+  return `<div class="headrow"><div><h2>Depoimentos</h2><p>O que as clientes escreveram na avaliação de fim de fase. Os que ela autorizou viram card pronto para publicar.</p></div></div>
+  <div class="tiles"><div class="tile"><span class="v num">${media}</span><span class="l">nota média (0 a 10)</span></div><div class="tile"><span class="v num">${todas.length}</span><span class="l">${todas.length===1?"avaliação recebida":"avaliações recebidas"}</span></div><div class="tile"><span class="v num">${ok.length}</span><span class="l">${ok.length===1?"depoimento autorizado":"depoimentos autorizados"}</span></div></div>
+  ${!todas.length?`<div class="panel muted">Ainda não chegou nenhuma avaliação. Elas são liberadas sozinhas quando a cliente termina uma fase, ou pelo botão "Pedir avaliação" no Acompanhamento.</div>`:""}
+  ${ok.length?`<h3 style="margin:6px 0 0">Prontos para publicar</h3><div class="depo-grade">${ok.map((a,i)=>`
+    <div class="depo-wrap"><div class="depo-card" id="depo-${i}">
+      <div class="depo-aspas">“</div>
+      <p class="depo-txt" style="font-size:${a.comentario.length<90?24:a.comentario.length<180?19:a.comentario.length<300?16:14}px">${esc(a.comentario)}</p>
+      <div class="depo-est">${estrelas(a.nota)}</div>
+      <div class="depo-nome">${esc(nomeDepo(a.c))}</div>
+      <div class="depo-sub">Cliente da Mentoria Financeira · ${esc(ETAPAS[a.fase]?.nome||"")}</div>
+      <div class="depo-marca"><b>KAGIO</b><span>@ksalvalagio</span></div>
+    </div>
+    <div class="row" style="margin-top:8px"><button class="btn sm primary" onclick="baixarDepoimento(${i})">Baixar imagem</button><button class="btn sm" onclick="copiarDepoimento(${i})">Copiar texto</button><span class="small muted">${fmtData(a.data)} · nota ${esc(a.nota)}</span></div></div>`).join("")}</div>`:""}
+  ${nao.length?`<section class="panel"><h3>Comentários sem autorização para publicar</h3><p class="small muted" style="margin:0 0 8px">Só para você: servem para melhorar a mentoria.</p><div class="list">${nao.map(a=>`<div class="li"><div class="when"><b style="font-size:20px">${esc(a.nota)}</b><div class="muted small">/10</div></div><div class="what"><div><b>${esc(a.c.nome)}</b> <span class="muted small">· ${esc(ETAPAS[a.fase]?.nome||a.fase)} · ${fmtData(a.data)}</span></div><div class="small" style="margin-top:3px">"${esc(a.comentario)}"</div></div></div>`).join("")}</div></section>`:""}
+  ${todas.filter(a=>!String(a.comentario||"").trim()).length?`<p class="small muted">${todas.filter(a=>!String(a.comentario||"").trim()).length} avaliação(ões) só com nota, sem comentário.</p>`:""}`;
+};
+function copiarDepoimento(i){const a=depoimentos().filter(x=>x.autoriza)[i];if(!a)return;copiar(`"${a.comentario}"\n\n${nomeDepo(a.c)}, cliente da Mentoria Financeira`)}
+/* Imagem 1080x1350 (formato de post do Instagram), desenhada no navegador com a fonte Figtree */
+async function baixarDepoimento(i){
+  const a=depoimentos().filter(x=>x.autoriza)[i];if(!a)return;
+  try{await document.fonts.load("700 40px Figtree");await document.fonts.load("400 40px Figtree")}catch(e){}
+  const W=1080,H=1350,cv=document.createElement("canvas");cv.width=W;cv.height=H;const g=cv.getContext("2d");
+  g.fillStyle="#111827";g.fillRect(0,0,W,H);
+  g.strokeStyle="#B08D57";g.lineWidth=3;g.strokeRect(60,60,W-120,H-120);
+  g.fillStyle="#B08D57";g.font="700 260px Figtree, sans-serif";g.fillText("“",110,330);
+  const txt=String(a.comentario).trim();let tam=txt.length>320?40:txt.length>200?46:txt.length>110?54:62;
+  const linhas=(t,max)=>{const out=[];let l="";for(const p of t.split(/\s+/)){const teste=l?l+" "+p:p;if(g.measureText(teste).width>max&&l){out.push(l);l=p}else l=teste}if(l)out.push(l);return out};
+  g.font=`400 ${tam}px Figtree, sans-serif`;let ls=linhas(txt,W-260);
+  while(ls.length*tam*1.4>620&&tam>30){tam-=4;g.font=`400 ${tam}px Figtree, sans-serif`;ls=linhas(txt,W-260)}
+  g.fillStyle="#F2EFEA";let y=400;ls.forEach(l=>{g.fillText(l,130,y);y+=tam*1.4});
+  y=Math.max(y+40,1000);
+  g.fillStyle="#B08D57";g.font="400 44px Figtree, sans-serif";g.fillText(estrelas(a.nota),130,y);
+  g.fillStyle="#F2EFEA";g.font="700 50px Figtree, sans-serif";g.fillText(nomeDepo(a.c),130,y+80);
+  g.fillStyle="#C9C3B8";g.font="400 32px Figtree, sans-serif";g.fillText("Cliente da Mentoria Financeira",130,y+130);
+  g.fillStyle="#F2EFEA";g.font="800 34px Figtree, sans-serif";g.fillText("K A G I O",130,H-110);
+  g.fillStyle="#B08D57";g.font="600 30px Figtree, sans-serif";const arr="@ksalvalagio";g.fillText(arr,W-130-g.measureText(arr).width,H-110);
+  cv.toBlob(b=>{const u=URL.createObjectURL(b);const l=document.createElement("a");l.href=u;l.download=`depoimento-${nomeDepo(a.c).toLowerCase()}.png`;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast("Imagem baixada")},"image/png");
+}
+/* as avaliações saem do fim de Indicadores (agora ficam em Depoimentos) */
+
+/* ---------- menu: Metas e resultados vira grupo com as três telas ---------- */
+(function(){const i=MENU_ESC.findIndex(m=>m.tab==="metas");if(i<0)return;
+  MENU_ESC.splice(i,1,{g:"Metas e resultados",ic:"alvo",itens:[["depoimentos","Depoimentos"],["metas","Indicadores"],["plano","Plano comercial"]]})})();
 render();
 </script>
 

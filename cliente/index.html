@@ -49,6 +49,9 @@ main{padding:16px;max-width:640px;margin:0 auto}
 .pl-item input{width:20px;height:20px;flex:none;margin-top:1px;accent-color:var(--gold)}
 .pl-item.ok span{text-decoration:line-through;color:var(--muted)}
 .aval{border-color:var(--gold)}
+.pl-hist{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.pl-hist .pl-ic{width:20px;flex:none;text-align:center;color:var(--muted);font-weight:700}
+.pl-hist.ok .pl-ic{color:var(--ok)}.pl-hist.ok span:last-child{color:var(--muted)}
 .nps{display:grid;grid-template-columns:repeat(11,1fr);gap:4px;margin-bottom:10px}
 .nps button{padding:9px 0;border:1px solid var(--line);border-radius:8px;background:#fff;font:700 14px Figtree,sans-serif;cursor:pointer;color:var(--navy)}
 .nps button[aria-pressed="true"]{background:var(--navy);color:var(--cream);border-color:var(--navy)}
@@ -270,6 +273,23 @@ function planoHtml() {
     <p class="vazio" style="margin:6px 0 10px">${feitos} de ${p.itens.length} ${feitos === 1 ? "feita" : "feitas"}. Marque o que você já colocou em prática.</p>
     ${p.itens.map((it, k) => `<label class="pl-item ${it.ok ? "ok" : ""}"><input type="checkbox" data-pl="${k}" ${it.ok ? "checked" : ""}><span>${esc(it.t)}</span></label>`).join("")}</div>`;
 }
+// Meus arquivos › Planos de ação: histórico de todos os planos, com o que ela marcou como feito
+function historicoPlanos() {
+  let lista = Array.isArray(R.planos) ? R.planos.slice() : [];
+  if (R.plano) { const k = lista.findIndex((p) => p.n === R.plano.n); if (k >= 0) lista[k] = R.plano; else lista.push(R.plano); }
+  lista = lista.filter((p) => (p.itens || []).length).reverse();
+  if (!lista.length) return `<div class="card"><p class="vazio">Ainda não tem plano de ação. Depois de cada reunião, o seu plano aparece aqui.</p></div>`;
+  return lista.map((p, idx) => {
+    const feitos = p.itens.filter((i) => i.ok).length;
+    const data = p.data ? dataBr(p.data) : "";
+    return `<div class="card"><h2>Plano de ação nº ${esc(p.n)}${idx === 0 ? " · atual" : ""}</h2>
+      <p class="vazio" style="margin:-4px 0 8px">${esc(p.tema || "")}${p.tema && data ? " · " : ""}${esc(data)}</p>
+      <div class="pl-prog"><i style="width:${Math.round(feitos / p.itens.length * 100)}%"></i></div>
+      <p class="vazio" style="margin:6px 0 4px">${feitos} de ${p.itens.length} ${feitos === 1 ? "feita" : "feitas"}</p>
+      ${p.itens.map((it) => `<div class="pl-hist ${it.ok ? "ok" : ""}"><span class="pl-ic">${it.ok ? "✓" : "○"}</span><span>${esc(it.t)}</span></div>`).join("")}
+      ${idx === 0 ? `<p class="vazio" style="margin:8px 0 0;font-size:13px">Para marcar o que já fez, use o quadro do plano na tela Início.</p>` : ""}</div>`;
+  }).join("");
+}
 // Avaliação rápida no fim de cada fase
 let notaEscolhida = null;
 function avaliacaoHtml() {
@@ -342,6 +362,7 @@ function iconeDe(f) {
 }
 function telaArquivos() {
   let h = `<div class="abas" role="group" aria-label="Partes">${PARTES.map(([k, n]) => `<button type="button" data-aba="${k}" aria-pressed="${k === parteAtual}">${n}</button>`).join("")}</div>`;
+  if (parteAtual === "planos") return h + historicoPlanos();
   h += `<div class="card">`;
   if (!ARQ) h += `<p class="vazio">Buscando seus arquivos…</p>`;
   else if (ARQ.erro) h += `<p class="vazio">${esc(ARQ.erro)}</p>`;

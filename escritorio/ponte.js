@@ -129,6 +129,7 @@ function resumoDaCliente(c) {
     sistema: { web: linkOk(c.links?.painel) || linkOk(CFG.linkSistemaWeb), android: linkOk(CFG.linkSistemaAndroid), ios: linkOk(CFG.linkSistemaIOS) },
     cid: c._id || "",
     plano: ultimoPlano(c),
+    planos: (Array.isArray(c.planos) ? c.planos : []).map((p, k) => ({ n: p.n || k + 1, tema: p.tema || "", data: p.data || "", itens: (p.itens || []).filter((i) => String(i.t || "").trim()).map((i) => ({ t: String(i.t).trim(), ok: !!i.ok })) })).filter((p) => p.itens.length),
     avaliacao: c.avaliacaoPedida ? { fase: c.avaliacaoPedida, nomeFase: NOME_FASE[c.avaliacaoPedida] || "", feita: !!(c.avaliacoes && c.avaliacoes[c.avaliacaoPedida]) } : null,
   };
 }
