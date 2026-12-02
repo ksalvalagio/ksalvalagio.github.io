@@ -147,7 +147,7 @@ body.menu-aberto .fab-lead{display:none}
 <meta name="robots" content="noindex, nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <script>window.__ponte=new Promise(function(r){window.__ponteOk=r});window.claude={use:function(n){return window.__ponte.then(function(api){return api(n)})}};</script>
-<script type="module" src="/escritorio/ponte.js?v=202612021923"></script>
+<script type="module" src="/escritorio/ponte.js?v=202612021944"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
@@ -831,7 +831,9 @@ async function puxarLeadsSite(btn){
       const nomeIndicou=indicadaPor?nomeDaIndicacao(indicadaPor):"";
       const chave=(quando+"|"+digits(whats));
       const ja=(S.leads||[]).find(l=>l.siteChave===chave);
-      if(ja){repetidos++}
+      const mesma=!ja&&(S.leads||[]).find(l=>!l.siteChave&&((email&&String(l.email||"").trim().toLowerCase()===email.toLowerCase())||(typeof fimFone==="function"&&fimFone(whats)&&fimFone(l.telefone)===fimFone(whats))));
+      if(mesma){await salvar("leads",mesma.id,{siteChave:chave,telefone:mesma.telefone||whats,email:mesma.email||email,nome:mesma.origem==="Agendamento online"?nome:(mesma.nome||nome),site:{recebidoEm:quando,canal,objetivo,renda,cidade,para,atendimento,desafio,planejou,urgencia,horario,mensagem},notas:[mesma.notas,mensagem?"Mensagem do site: "+mensagem:""].filter(Boolean).join("\n")});repetidos++}
+      else if(ja){repetidos++}
       else{
         const notas=[nomeIndicou?"Indicada por "+nomeIndicou+" (link de indicação do site)":"",mensagem?"Mensagem do site: "+mensagem:""].filter(Boolean).join("\n");
         const id=await criar("leads",{nome,telefone:whats,email,origem:nomeIndicou?"Indicação":"Site",indicadaPor:nomeIndicou,interesse:interesseDoSite(para),etapa:"novo",
@@ -2732,21 +2734,37 @@ const _msgWhatsLeadOrig=msgWhatsLead;
 msgWhatsLead=function(l){const t=_msgWhatsLeadOrig(l);const link=S.cfg.linkAgendamento;
   return /^https:\/\//.test(link||"")?t.replace(/Pode ser essa semana\?$/,"")+`\n\nPara facilitar, você mesma escolhe o melhor dia e horário aqui: ${link}`:t};
 const AGEND_FEITOS=new Set();
+/* fim do telefone (DDD + número), para comparar WhatsApp escrito de jeitos diferentes */
+const fimFone=t=>{const d=digits(t).replace(/^55(?=\d{10,11}$)/,"");return d.length>=10?d.slice(-10):""};
+function foneDoTexto(t){const m=String(t||"").replace(/<[^>]+>/g," ").match(/(?:\+?55[\s.-]*)?\(?\d{2}\)?[\s.-]*9?\d{4}[\s.-]*\d{4}/g)||[];return m.map(fimFone).find(Boolean)||""}
 async function leadsDoAgendamento(){
   const tit=normaliza(S.cfg.tituloAgendamento||"diagnostico");if(!S.loaded.l||!S.loaded.c||!db)return;
   const meus=new Set(DONAS_ESC.map(e=>e.toLowerCase()));
-  const conhecidos=new Set([...S.leads,...S.clientes].map(x=>String(x.email||"").trim().toLowerCase()).filter(Boolean));
+  const emailsCli=new Set(S.clientes.map(x=>String(x.email||"").trim().toLowerCase()).filter(Boolean));
   const evIds=new Set(S.leads.map(l=>l.agendamentoId).filter(Boolean));
   for(const ev of (S.cal.events||[])){
     if(!normaliza(ev.summary).includes(tit)||evIds.has(ev.id)||AGEND_FEITOS.has(ev.id))continue;
-    const quem=(ev.attendees||[]).map(a=>String(a.email||"").toLowerCase()).find(e=>e&&!meus.has(e));
-    if(!quem||conhecidos.has(quem))continue;
+    const at=(ev.attendees||[]).find(a=>a.email&&!meus.has(String(a.email).toLowerCase()));
+    const quem=String(at?.email||"").toLowerCase();if(!quem||emailsCli.has(quem))continue;
     AGEND_FEITOS.add(ev.id);
     const dia=(ev.start?.dateTime||ev.start?.date||"").slice(0,10)||hojeISO();
-    const nome=quem.split("@")[0].replace(/[._-]+/g," ").replace(/\d+/g,"").trim().replace(/\b\w/g,c=>c.toUpperCase())||quem;
-    await criar("leads",{nome,email:quem,origem:"Agendamento online",etapa:"diagnostico",interesse:"PF",agendamentoId:ev.id,
-      datas:{novo:hojeISO(),diagnostico:dia},proxData:dia,proxPasso:"Conversa de diagnóstico (marcada pelo link)",notas:`Marcou o diagnóstico pelo link de agendamento para ${fmtData(dia)}. Confira o nome e o WhatsApp na descrição do evento no Google Agenda.`});
-    toast(`Novo diagnóstico marcado pelo link: ${nome}`);
+    const hora=ev.start?.dateTime?new Date(ev.start.dateTime).toTimeString().slice(0,5):"";
+    const fone=foneDoTexto(ev.description);
+    /* mesma pessoa? procura por e-mail ou pelo WhatsApp */
+    const ja=S.leads.find(l=>String(l.email||"").trim().toLowerCase()===quem)||(fone?S.leads.find(l=>fimFone(l.telefone)===fone):null);
+    const passo=`Conversa de diagnóstico ${fmtData(dia).slice(0,5)}${hora?" às "+hora:""} (marcada pelo link)`;
+    if(ja){
+      const patch={etapa:"diagnostico",agendamentoId:ev.id,datas:{...(ja.datas||{}),diagnostico:dia},proxData:dia,proxPasso:passo,
+        notas:[ja.notas,`Marcou o diagnóstico pelo link para ${fmtData(dia)}${hora?" às "+hora:""}.`].filter(Boolean).join("\n")};
+      if(!ja.email)patch.email=quem;if(!ja.telefone&&fone)patch.telefone=fone;
+      Object.assign(ja,patch);await salvar("leads",ja.id,patch);
+      toast(`${primeiroNome(ja.nome)} marcou o diagnóstico pelo link: foi para "Conversa de diagnóstico"`);
+    }else{
+      const nome=String(at?.displayName||"").trim()||quem.split("@")[0].replace(/[._-]+/g," ").replace(/\d+/g,"").trim().replace(/\b\w/g,c=>c.toUpperCase())||quem;
+      await criar("leads",{nome,email:quem,telefone:fone,origem:"Agendamento online",etapa:"diagnostico",interesse:"PF",agendamentoId:ev.id,
+        datas:{novo:hojeISO(),diagnostico:dia},proxData:dia,proxPasso:passo,notas:`Marcou o diagnóstico pelo link de agendamento para ${fmtData(dia)}${hora?" às "+hora:""}. Confira o nome e o WhatsApp na descrição do evento no Google Agenda.`});
+      toast(`Novo diagnóstico marcado pelo link: ${nome}`);
+    }
   }
 }
 const DONAS_ESC=["contato@kagiocont.com.br"];
@@ -2792,8 +2810,9 @@ const _ajustesOrig=vAjustes;
 VIEWS_EXTRA.ajustes=function(){const h=_ajustesOrig();const c=S.cfg;
   const extra=`<fieldset class="panel"><legend>Agendamento do diagnóstico</legend><div class="form">
     <label class="f full">Link da sua agenda de horários (Google Agenda)<input id="cx_agend" type="url" value="${esc(c.linkAgendamento||"")}" placeholder="https://calendar.app.google/…"></label>
+    <label class="f full">Endereço completo da agenda (o de incorporar no site)<input id="cx_embed" type="url" value="${esc(c.linkAgendamentoEmbed||"")}" placeholder="https://calendar.google.com/calendar/appointments/schedules/…"></label>
     <label class="f">Palavra do título do evento<input id="cx_titag" value="${esc(c.tituloAgendamento||"Diagnóstico")}"></label>
-    <p class="small muted full" style="margin:0">Com o link preenchido: ele entra na mensagem de WhatsApp para leads, e quem marcar pelo link vira lead em Vendas sozinho (na etapa "Conversa de diagnóstico"), desde que o título do evento tenha essa palavra.</p></div>
+    <p class="small muted full" style="margin:0">O <b>link curto</b> vai na mensagem de WhatsApp para leads. O <b>endereço completo</b> é a agenda que aparece no site depois que a lead envia o formulário. Quem marcar vira lead em Vendas (na etapa "Conversa de diagnóstico"), desde que o título do evento tenha essa palavra; se já existir uma lead com o mesmo e-mail ou WhatsApp, ela só muda de etapa, sem duplicar.</p></div>
     <div class="row" style="margin-top:8px"><button type="button" class="btn sm" id="cx_salvar">Salvar agendamento</button></div></fieldset>
   <fieldset class="panel"><legend>Backup do banco</legend><p class="small" style="margin:0 0 8px">Toda semana, ao abrir o escritório, uma cópia de tudo (leads, clientes, financeiro, ajustes, rotinas e calendário) vai para o seu Google Drive, na pasta "Escritório Kagio - backups do banco". Ficam as 12 cópias mais recentes.</p>
     <p class="small muted" id="bk_msg" style="margin:0 0 8px">${c.ultimoBackup?`Último backup: ${fmtData(c.ultimoBackup)}${c.ultimoBackupUrl?` · <a href="${esc(c.ultimoBackupUrl)}" target="_blank" rel="noopener">abrir a pasta</a>`:""}`:"Ainda não foi feito nenhum backup."}</p>
@@ -2803,7 +2822,10 @@ const _posAjustes=pos.ajustes;
 pos.ajustes=function(){_posAjustes?.();document.getElementById("cx_salvar")?.addEventListener("click",async()=>{
   const link=document.getElementById("cx_agend").value.trim();if(link&&!/^https:\/\//.test(link)){toast("O link precisa começar com https://");return}
   const tit=document.getElementById("cx_titag").value.trim()||"Diagnóstico";
-  await salvar("config","geral",{linkAgendamento:link,tituloAgendamento:tit});S.cfg.linkAgendamento=link;S.cfg.tituloAgendamento=tit;toast("Agendamento salvo")})};
+  const embed=document.getElementById("cx_embed").value.trim();if(embed&&!/^https:\/\/calendar\.google\.com\//.test(embed)){toast("O endereço completo precisa começar com https://calendar.google.com/");return}
+  await salvar("config","geral",{linkAgendamento:link,tituloAgendamento:tit,linkAgendamentoEmbed:embed});
+  /* o site lê esses dois links pelo script do escritório (atualiza em até 5 minutos) */
+  Object.assign(S.cfg,{linkAgendamento:link,tituloAgendamento:tit,linkAgendamentoEmbed:embed});toast("Agendamento salvo. O site passa a usar em até 5 minutos.")})};
 
 render();
 </script>
