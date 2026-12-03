@@ -147,7 +147,7 @@ body.menu-aberto .fab-lead{display:none}
 <meta name="robots" content="noindex, nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <script>window.__ponte=new Promise(function(r){window.__ponteOk=r});window.claude={use:function(n){return window.__ponte.then(function(api){return api(n)})}};</script>
-<script type="module" src="/escritorio/ponte.js?v=202612021944"></script>
+<script type="module" src="/escritorio/ponte.js?v=202612022008"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
@@ -2743,7 +2743,7 @@ async function leadsDoAgendamento(){
   const emailsCli=new Set(S.clientes.map(x=>String(x.email||"").trim().toLowerCase()).filter(Boolean));
   const evIds=new Set(S.leads.map(l=>l.agendamentoId).filter(Boolean));
   for(const ev of (S.cal.events||[])){
-    if(!normaliza(ev.summary).includes(tit)||evIds.has(ev.id)||AGEND_FEITOS.has(ev.id))continue;
+    if(!normaliza(ev.summary).includes(tit)||evIds.has(ev.id)||AGEND_FEITOS.has(ev.id)||(S.cfg.agendIgnorados||[]).includes(ev.id))continue;
     const at=(ev.attendees||[]).find(a=>a.email&&!meus.has(String(a.email).toLowerCase()));
     const quem=String(at?.email||"").toLowerCase();if(!quem||emailsCli.has(quem))continue;
     AGEND_FEITOS.add(ev.id);
@@ -2767,6 +2767,12 @@ async function leadsDoAgendamento(){
     }
   }
 }
+/* lead que veio da agenda e foi excluída: o escritório lembra do agendamento para não recriar a lead */
+const _apagarOrig=apagar;
+apagar=async function(col,id){
+  if(col==="leads"){const l=(S.leads||[]).find(x=>x.id===id);
+    if(l?.agendamentoId){const ig=[...new Set([...(S.cfg.agendIgnorados||[]),l.agendamentoId])].slice(-200);S.cfg.agendIgnorados=ig;await salvar("config","geral",{agendIgnorados:ig})}}
+  return _apagarOrig(col,id)};
 const DONAS_ESC=["contato@kagiocont.com.br"];
 const _renderAgendaOrig=renderAgendaParts;
 renderAgendaParts=function(){_renderAgendaOrig();if(S.cfg.linkAgendamento)leadsDoAgendamento().catch(e=>console.error(e))};
