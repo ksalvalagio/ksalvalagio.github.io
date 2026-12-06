@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800;900&display=swap">
 <style>
-:root{--navy:#111827;--cream:#F2EFEA;--card:#FBFAF7;--gold:#B08D57;--gold-deep:#7E6034;--line:#E2DCD1;--muted:#6B6F78;--ok:#2E7D4F;--warn:#A85C32;--wa:#25D366}
+:root{--navy:#111827;--cream:#F6F5FF;--card:#FBFAFF;--gold:#BDCF70;--gold-deep:#006D5B;--line:#E3E2EE;--muted:#6B6F78;--ok:#1E8A44;--warn:#C98A00;--erro:#C62828;--wa:#25D366}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--cream);color:var(--navy);font:15px/1.55 Figtree,system-ui,sans-serif}
 [hidden]{display:none!important}
@@ -27,26 +27,26 @@ input{width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:12
 .caixa{width:100%;max-width:400px;background:var(--card);border-radius:20px;padding:30px 24px;text-align:center}
 .caixa h1{font-size:22px;margin:20px 0 6px}.caixa p{color:var(--muted);font-size:14px;margin:0 0 18px}
 .msg{border-radius:12px;padding:12px 14px;font-size:14px;text-align:left;margin-top:14px}
-.msg.ok{background:#E8F3EC;color:#1E5A37}.msg.erro{background:#F8E7DF;color:#7A3518}
+.msg.ok{background:#E8F3EC;color:#1E5A37}.msg.erro{background:#FDECEC;color:#B42318}
 .caixa .voltar{display:inline-block;margin-top:22px;font-size:13px;color:var(--gold-deep)}
 /* app */
 #app{min-height:100vh;min-height:100dvh;padding-bottom:calc(70px + env(safe-area-inset-bottom))}
 .topo{background:var(--navy);color:var(--cream);padding:16px 18px 22px}
 .topo .linha{display:flex;justify-content:space-between;align-items:center;max-width:640px;margin:0 auto}
 .topo .in{max-width:640px;margin:0 auto}
-.topo .sair{background:none;border:1px solid rgba(242,239,234,.35);color:var(--cream);border-radius:999px;padding:5px 12px;font:600 12px Figtree,sans-serif;cursor:pointer}
+.topo .sair{background:none;border:1px solid rgba(246,245,255,.35);color:var(--cream);border-radius:999px;padding:5px 12px;font:600 12px Figtree,sans-serif;cursor:pointer}
 .topo h1{font-size:24px;margin:18px 0 2px;font-weight:800}
-.topo p{margin:0;color:#C9C3B8;font-size:14px}
-.fase{margin-top:14px;background:rgba(242,239,234,.08);border-radius:14px;padding:12px 14px}
+.topo p{margin:0;color:#C8CAD4;font-size:14px}
+.fase{margin-top:14px;background:rgba(246,245,255,.08);border-radius:14px;padding:12px 14px}
 .fase .t{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold)}
-.barra{height:8px;background:rgba(242,239,234,.15);border-radius:99px;margin-top:8px;overflow:hidden}.barra i{display:block;height:100%;background:var(--gold)}
+.barra{height:8px;background:rgba(246,245,255,.15);border-radius:99px;margin-top:8px;overflow:hidden}.barra i{display:block;height:100%;background:var(--gold)}
 main{padding:16px;max-width:640px;margin:0 auto}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
 .card h2{margin:0 0 10px;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--gold-deep)}
 .vazio{color:var(--muted);font-size:14px;margin:0}
-.pl-prog{height:8px;background:#EDE7DC;border-radius:99px;overflow:hidden}.pl-prog i{display:block;height:100%;background:var(--gold)}
+.pl-prog{height:8px;background:#ECEBF4;border-radius:99px;overflow:hidden}.pl-prog i{display:block;height:100%;background:var(--gold)}
 .pl-item{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line);font-size:15px;cursor:pointer}
-.pl-item input{width:20px;height:20px;flex:none;margin-top:1px;accent-color:var(--gold)}
+.pl-item input{width:20px;height:20px;flex:none;margin-top:1px;accent-color:var(--gold-deep)}
 .pl-item.ok span{text-decoration:line-through;color:var(--muted)}
 .aval{border-color:var(--gold)}
 .pl-hist{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
@@ -62,10 +62,10 @@ main{padding:16px;max-width:640px;margin:0 auto}
 .combinados{margin:0;padding-left:20px;font-size:14px}.combinados li{padding:6px 0;border-top:1px solid var(--line)}.combinados li:first-child{border-top:0}
 .feito{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;color:var(--ok);background:#E8F3EC;border-radius:999px;padding:1px 8px}
 .passos{display:flex;gap:6px;margin:4px 0 12px}
-.passo{flex:1;border-radius:12px;padding:10px 8px;background:#EEE9E1;text-align:center;font-size:12px;color:var(--muted);font-weight:600}
+.passo{flex:1;border-radius:12px;padding:10px 8px;background:#EEEDF6;text-align:center;font-size:12px;color:var(--muted);font-weight:600}
 .passo b{display:block;font-size:13px;color:var(--navy)}
 .passo.feita{background:#E8F3EC;color:#1E5A37}.passo.feita b{color:#1E5A37}
-.passo.agora{background:var(--navy);color:#C9C3B8}.passo.agora b{color:var(--cream)}
+.passo.agora{background:var(--navy);color:#C8CAD4}.passo.agora b{color:var(--cream)}
 .numeros{display:flex;gap:10px}.numeros div{flex:1;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center;font-size:12px;color:var(--muted)}
 .numeros b{display:block;font-size:22px;color:var(--navy);line-height:1.2}
 .sis{display:grid;grid-template-columns:1fr;gap:8px}.sis:has(> :nth-child(2)){grid-template-columns:1fr 1fr}
@@ -78,7 +78,7 @@ main{padding:16px;max-width:640px;margin:0 auto}
 .atalho .ico{width:30px;height:30px;margin-bottom:8px}
 .ico.pdf{background:#F6E3DA;color:#A84A2A}.ico.xls{background:#DFF0E4;color:#1E6B3A}.ico.doc{background:#E3E8F4;color:#2B4A8B}.ico.img{background:#EDE3F4;color:#5B2B8B}
 .duas{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.abas{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:0 0 12px;background:#E6E0D6;padding:4px;border-radius:16px}
+.abas{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:0 0 12px;background:#E7E6F0;padding:4px;border-radius:16px}
 @media (min-width:560px){.abas{grid-template-columns:repeat(4,1fr)}}
 .abas button{padding:9px 6px;border-radius:12px;background:transparent;border:0;font:600 13px Figtree,sans-serif;color:var(--muted);cursor:pointer;text-align:center}
 .abas button[aria-pressed="true"]{background:#fff;color:var(--navy);box-shadow:0 1px 3px rgba(17,24,39,.12)}
@@ -86,11 +86,11 @@ main{padding:16px;max-width:640px;margin:0 auto}
 .arq:first-child{border-top:0}
 .arq b{display:block;font-weight:700;word-break:break-word}.arq small{display:block;color:var(--muted);font-size:12px}
 .arq .seta{margin-left:auto;color:var(--gold-deep);font-weight:700;font-size:13px;white-space:nowrap}
-.menu{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:4px;border-top:1px solid var(--line);background:rgba(251,250,247,.96);backdrop-filter:blur(8px);padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:5;box-shadow:0 -4px 18px rgba(17,24,39,.06)}
+.menu{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:4px;border-top:1px solid var(--line);background:rgba(251,250,255,.96);backdrop-filter:blur(8px);padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:5;box-shadow:0 -4px 18px rgba(17,24,39,.06)}
 .menu button,.menu a{flex:1;max-width:180px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0 4px;font:600 11.5px Figtree,sans-serif;color:var(--muted);background:none;border:0;text-decoration:none;cursor:pointer}
 .menu .ic{display:grid;place-items:center;width:52px;height:30px;border-radius:999px;transition:background .15s}
 .menu svg{width:22px;height:22px}
-.menu [aria-current="page"]{color:var(--navy)}.menu [aria-current="page"] .ic{background:#EADFCB;color:var(--gold-deep)}
+.menu [aria-current="page"]{color:var(--navy)}.menu [aria-current="page"] .ic{background:#EAF1CF;color:var(--gold-deep)}
 .menu .wa .ic{color:#1FA855}
 .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--navy);color:var(--cream);padding:10px 16px;border-radius:999px;font-size:14px;z-index:9;max-width:90vw;text-align:center}
 </style>
@@ -297,7 +297,7 @@ function avaliacaoHtml() {
   if (!a || !a.fase) return "";
   if (a.feita) return "";
   return `<div class="card aval"><h2>Como foi a ${esc(a.nomeFase || "fase")}?</h2>
-    <p class="vazio" style="margin:0 0 10px">De 0 a 10, quanto você indicaria a mentoria para uma amiga?</p>
+    <p class="vazio" style="margin:0 0 10px">De 0 a 10, quanto você indicaria a mentoria para alguém que você conhece?</p>
     <div class="nps">${Array.from({ length: 11 }, (_, n) => `<button type="button" data-nota="${n}" aria-pressed="${notaEscolhida === n}">${n}</button>`).join("")}</div>
     <textarea id="av-coment" rows="3" placeholder="Conta com as suas palavras: o que mudou para você? (opcional)"></textarea>
     <label class="pl-item" style="border:0;padding:6px 0"><input type="checkbox" id="av-aut"><span>Autorizo a Kariny a usar o meu comentário como depoimento, sem o meu sobrenome.</span></label>
