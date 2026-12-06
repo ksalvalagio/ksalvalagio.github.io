@@ -744,6 +744,11 @@
     </div>
 
     <div class="form-card">
+      <div id="espera-aviso" hidden style="text-align:center;padding:8px 4px">
+        <h3>Minha agenda de diagnósticos está fechada por enquanto</h3>
+        <p style="margin:10px 0 18px;color:var(--fg-dim)">Ela reabre <b id="espera-quando">em breve</b>. Deixa seu contato na lista de espera que eu te chamo assim que abrir. Quem se inscreve tem prioridade.</p>
+        <a class="btn btn-gold" href="/lista-espera/">Entrar na lista de espera</a>
+      </div>
       <div id="form-wrap">
         <h3>Quero minha conversa gratuita</h3>
         <p class="sub">São 3 etapas rápidas. Com elas eu já chego na conversa conhecendo o seu momento, e em seguida você já escolhe o dia e o horário.</p>
@@ -1068,5 +1073,21 @@
   })();
 </script>
 
+<script>
+/* Agenda fechada (safra): o interruptor fica em Ajustes do escritório; se ligado, os botões de diagnóstico levam para a lista de espera */
+(function(){
+  try{
+    fetch('https://script.google.com/macros/s/AKfycbw53H0RwvyIkvNzI2Qmc89lXoprQXxa1yamjY3Yq17LUxy6G2nX573_TuPv1VR4xjmt/exec?pedido=agenda')
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        if(!d || !d.fechada) return;
+        document.querySelectorAll('a[href="#contato"]').forEach(function(a){ a.setAttribute('href','/lista-espera/'); });
+        var av = document.getElementById('espera-aviso'), fw = document.getElementById('form-wrap');
+        if(d.reabre) document.getElementById('espera-quando').textContent = String(d.reabre).slice(0,80);
+        if(av && fw){ fw.style.display = 'none'; av.hidden = false; }
+      }).catch(function(){});
+  }catch(e){}
+})();
+</script>
 </body>
 </html>

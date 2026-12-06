@@ -144,6 +144,14 @@ body.menu-aberto .fab-lead{display:none}
 .depo-marca b{letter-spacing:4px}.depo-marca span{color:#BDCF70;font-weight:600}
 </style>
 <style>
+.le-painel{border-color:var(--accent)}
+.le-h h3{margin:0}
+.le-lista{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.le-lista li{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.le-n{font-weight:800;min-width:34px;color:var(--link)}
+.le-q{flex:1;min-width:180px;display:flex;flex-direction:column}
+</style>
+<style>
 html:root{--bg:#F6F5FF;--sunk:#ECEBF4;--line:#E2E1EC;--accent:#BDCF70;--accent-ink:#111827;--navy-ink:#F6F5FF;--link:#006D5B;--gold-soft:#EEF3D8;
 --ok:#1E8A44;--ok-bg:#E6F4EA;--warn:#9A6700;--warn-bg:#FFF4CC;--bad:#C62828;--bad-bg:#FDECEC;--info-bg:#E8EAF4}
 @media (prefers-color-scheme: dark){html:root:not([data-theme="light"]){--ink:#F6F5FF;--accent:#C7D884;--link:#6FD3B8;--gold-soft:#25301A;--navy-ink:#F6F5FF;
@@ -157,7 +165,7 @@ input[type=checkbox]{accent-color:var(--link)!important}
 <meta name="robots" content="noindex, nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <script>window.__ponte=new Promise(function(r){window.__ponteOk=r});window.claude={use:function(n){return window.__ponte.then(function(api){return api(n)})}};</script>
-<script type="module" src="/escritorio/ponte.js?v=202612061617"></script>
+<script type="module" src="/escritorio/ponte.js?v=202612061631"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
@@ -350,7 +358,7 @@ const LEAD_ETAPAS={
   perdeu:{nome:"Não fechou",sub:"Guardar o motivo"}
 };
 const ORDEM_LEADS=["novo","diagnostico","proposta","negociando","fechou","perdeu"];
-const ORIGENS=["Instagram","Indicação","Rede de contatos","Agendamento online","Site","Diagnóstico online","WhatsApp","Outro"];
+const ORIGENS=["Instagram","Indicação","Rede de contatos","Agendamento online","Lista de espera","Site","Diagnóstico online","WhatsApp","Outro"];
 const CHECKLIST=[
   ["contratoEnviado","Contrato enviado pelo Autentique"],
   ["contratoAssinado","Contrato assinado pelas duas partes"],
@@ -846,8 +854,8 @@ async function puxarLeadsSite(btn){
       else if(ja){repetidos++}
       else{
         const notas=[nomeIndicou?"Indicada por "+nomeIndicou+" (link de indicação do site)":"",mensagem?"Mensagem do site: "+mensagem:""].filter(Boolean).join("\n");
-        const id=await criar("leads",{nome,telefone:whats,email,origem:nomeIndicou?"Indicação":"Site",indicadaPor:nomeIndicou,interesse:interesseDoSite(para),etapa:"novo",
-          proxPasso:"Chamar no WhatsApp",proxData:hojeISO(),notas,siteChave:chave,
+        const id=await criar("leads",{nome,telefone:whats,email,origem:nomeIndicou?"Indicação":(/^lista de espera/i.test(canal)?"Lista de espera":"Site"),indicadaPor:nomeIndicou,interesse:interesseDoSite(para),etapa:"novo",
+          proxPasso:/^lista de espera/i.test(canal)?"Avisar quando a agenda abrir":"Chamar no WhatsApp",proxData:/^lista de espera/i.test(canal)?"":hojeISO(),notas:/^lista de espera/i.test(canal)?["Entrou na lista de espera pelo site em "+quando,notas].filter(Boolean).join("\n"):notas,siteChave:chave,
           site:{recebidoEm:quando,canal,objetivo,renda,cidade,para,atendimento,desafio,planejou,urgencia,horario,mensagem}});
         if(!id)throw new Error("salvar");
         novos++;
@@ -2910,6 +2918,50 @@ async function baixarDepoimento(i){
 /* ---------- menu: Metas e resultados vira grupo com as três telas ---------- */
 (function(){const i=MENU_ESC.findIndex(m=>m.tab==="metas");if(i<0)return;
   MENU_ESC.splice(i,1,{g:"Metas e resultados",ic:"alvo",itens:[["depoimentos","Depoimentos"],["metas","Indicadores"],["plano","Plano comercial"]]})})();
+render();
+</script>
+
+<script>
+/* ---------- Lista de espera (safra): fila por ordem de chegada + aviso pelo WhatsApp ---------- */
+function quandoEntrou(l){const r=String(l.site?.recebidoEm||"").trim();
+  let m=r.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[ T]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+  if(m)return `${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}T${(m[4]||"0").padStart(2,"0")}:${m[5]||"00"}:${m[6]||"00"}`;
+  if(/^\d{4}-\d{2}-\d{2}/.test(r))return r;
+  return String(l.criadoEm||"")}
+function fmtEntrou(iso){const m=String(iso).match(/^(\d{4})-(\d{2})-(\d{2})T?(\d{2})?:?(\d{2})?/);if(!m)return "";return `${m[3]}/${m[2]}/${m[1]}${m[4]?` às ${m[4]}:${m[5]}`:""}`}
+function filaEspera(){return (S.leads||[]).filter(l=>l.origem==="Lista de espera"&&!["fechou","perdeu"].includes(l.etapa)&&!l.avisadoEm)
+  .sort((a,b)=>quandoEntrou(a).localeCompare(quandoEntrou(b)))}
+function msgAgendaAbriu(l){const link=S.cfg.linkAgendamento||"https://ksalvalagio.com.br/#contato";
+  return `Oi, ${primeiroNome(l.nome)}! Aqui é a Kariny, da Kagio Mentoria Financeira. 😊\n\nVocê entrou na minha lista de espera e, como combinado, está entre as primeiras pessoas a saber: *minha agenda de diagnósticos abriu!*\n\nA conversa é gratuita, online e leva uns 45 minutos. Escolha o dia e o horário que ficam melhor para você aqui:\n${link}\n\nSe nenhum horário servir, me fala por aqui que a gente combina. 💚`}
+function linkAgendaAbriu(l){const d=digits(l.telefone).replace(/^55/,"");return d?`https://api.whatsapp.com/send?phone=55${d}&text=${encodeURIComponent(msgAgendaAbriu(l))}`:""}
+async function avisarEspera(id){const l=S.leads.find(x=>x.id===id);if(!l)return;
+  const href=linkAgendaAbriu(l);if(!href){toast("Essa pessoa está sem WhatsApp na ficha.");return}
+  window.open(href,"_blank","noopener");
+  await salvar("leads",id,{avisadoEm:hojeISO(),proxPasso:"Esperar a pessoa marcar o diagnóstico",proxData:hojeISO()});
+  Object.assign(l,{avisadoEm:hojeISO(),proxPasso:"Esperar a pessoa marcar o diagnóstico",proxData:hojeISO()});
+  toast("Mensagem aberta no WhatsApp. Confira e envie por lá.");render()}
+function painelEspera(){const f=filaEspera();if(!f.length)return "";
+  const fechada=S.cfg.agendaFechada==="sim";
+  if(fechada)return `<div class="banner info small">⏳ <b>${f.length}</b> ${f.length===1?"pessoa na lista de espera":"pessoas na lista de espera"}. Quando a agenda reabrir (Ajustes › Agenda fechada), aparece aqui o botão para avisar cada uma pelo WhatsApp, por ordem de chegada.</div>`;
+  return `<section class="panel le-painel"><div class="le-h"><div><h3>📣 A agenda abriu: avise a lista de espera</h3><p class="small muted" style="margin:2px 0 0">Por ordem de chegada, como prometido no site. O botão abre a mensagem pronta no WhatsApp; você confere e envia uma por uma.</p></div></div>
+  <ol class="le-lista">${f.map((l,i)=>`<li><span class="le-n">${i+1}º</span><div class="le-q"><b>${esc(l.nome)}</b><span class="small muted">entrou em ${esc(fmtEntrou(quandoEntrou(l)))}${l.site?.desafio?" · "+esc(l.site.desafio):""}</span></div>
+  <button class="btn sm" onclick="abrirLead('${l.id}')">Ver ficha</button><button class="btn primary sm" onclick="avisarEspera('${l.id}')">Avisar no WhatsApp</button></li>`).join("")}</ol></section>`}
+VIEWS_EXTRA.vendas=function(){const h=vVendas();return h.replace('<div class="tiles">',painelEspera()+'<div class="tiles">')};
+
+/* Ajustes: interruptor da agenda fechada */
+const _ajustesLista=VIEWS_EXTRA.ajustes;
+VIEWS_EXTRA.ajustes=function(){const h=_ajustesLista();const c=S.cfg;const fech=c.agendaFechada==="sim";
+  const bloco=`<fieldset class="panel"><legend>Agenda fechada (safra)</legend>
+    <label class="check" style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" id="cx_fechada" ${fech?"checked":""}><span><b>Agenda fechada</b>: os botões de diagnóstico do site levam para a <a href="https://ksalvalagio.com.br/lista-espera/" target="_blank" rel="noopener">lista de espera</a>, em vez do formulário com a agenda.</span></label>
+    <div class="form" style="margin-top:8px"><label class="f full">Quando a agenda reabre (aparece no site: "Minha agenda de diagnósticos reabre …")<input id="cx_reabre" value="${esc(c.agendaReabre||"na segunda quinzena de março")}" maxlength="80"></label></div>
+    <p class="small muted" style="margin:6px 0 8px">Quem entra na lista vira lead em Vendas com a origem "Lista de espera", na ordem de chegada. Quando você desligar o interruptor, o painel de Vendas mostra o botão para avisar cada pessoa pelo WhatsApp.</p>
+    <button type="button" class="btn sm" id="cx_salvar_fech">Salvar</button></fieldset>`;
+  return h.replace('<fieldset class="panel"><legend>Agendamento do diagnóstico</legend>',bloco+'<fieldset class="panel"><legend>Agendamento do diagnóstico</legend>')};
+const _posAjustesLista=pos.ajustes;
+pos.ajustes=function(){_posAjustesLista?.();document.getElementById("cx_salvar_fech")?.addEventListener("click",async()=>{
+  const fech=document.getElementById("cx_fechada").checked?"sim":"nao";const reabre=document.getElementById("cx_reabre").value.trim().slice(0,80)||"em breve";
+  await salvar("config","geral",{agendaFechada:fech,agendaReabre:reabre});Object.assign(S.cfg,{agendaFechada:fech,agendaReabre:reabre});
+  toast(fech==="sim"?"Agenda fechada. O site passa a levar para a lista de espera em até 5 minutos.":"Agenda aberta. O site volta ao formulário em até 5 minutos.")})};
 render();
 </script>
 
