@@ -117,7 +117,7 @@ $("btn-sair").addEventListener("click", () => signOut(auth));
 onAuthStateChanged(auth, async (u) => {
   if (u && !ehDona(u)) {
     await signOut(auth);
-    $("entrada-msg").textContent = "Este acesso é só para a equipe Kagio. Se você é cliente, use a Área da cliente.";
+    $("entrada-msg").textContent = "Este acesso é só para a equipe Kagio. Se você é cliente, use a Área do cliente.";
     $("entrada-erro").textContent = "";
     return;
   }
