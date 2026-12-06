@@ -2,27 +2,27 @@
 <style>
 :root{--side-w:264px}
 body{padding-left:var(--side-w)}
-.side{position:fixed;left:0;top:0;bottom:0;width:var(--side-w);background:#151C2B;color:#E9E4DA;padding:16px 12px 10px;display:flex;flex-direction:column;overflow:auto;z-index:20}
+.side{position:fixed;left:0;top:0;bottom:0;width:var(--side-w);background:#151C2B;color:#E8E9F0;padding:16px 12px 10px;display:flex;flex-direction:column;overflow:auto;z-index:20}
 .side .marca{padding:0 10px 12px;border-bottom:1px solid #2A3346;margin-bottom:8px}
 .side .marca b{display:block;font-weight:800;letter-spacing:3px;font-size:18px}
-.side .marca small{display:block;font-size:10px;letter-spacing:2.4px;text-transform:uppercase;color:#C4A26C;margin-top:2px}
+.side .marca small{display:block;font-size:10px;letter-spacing:2.4px;text-transform:uppercase;color:#BDCF70;margin-top:2px}
 .side nav{display:flex;flex-direction:column;gap:2px}
 .m-grupo{display:flex;flex-direction:column;gap:0;margin-bottom:4px}
-.m-tit{display:flex;align-items:center;gap:10px;padding:6px 10px 2px;font-weight:700;font-size:13.5px;color:#E9E4DA}
+.m-tit{display:flex;align-items:center;gap:10px;padding:6px 10px 2px;font-weight:700;font-size:13.5px;color:#E8E9F0}
 .side svg{width:18px;height:18px;flex:none;opacity:.85}
-.side nav button{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;color:#C9C3B8;font:inherit;font-size:13.5px;line-height:1.35;text-align:left;padding:5px 10px;border-radius:9px;cursor:pointer;white-space:nowrap}
+.side nav button{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;color:#C8CAD4;font:inherit;font-size:13.5px;line-height:1.35;text-align:left;padding:5px 10px;border-radius:9px;cursor:pointer;white-space:nowrap}
 @media (min-height:900px){.side nav button{padding:7px 10px}.m-grupo{margin-bottom:6px}}
 .side nav button.m-item{padding-left:38px}
-.side nav button.m-top{font-weight:700;color:#E9E4DA;font-size:13.5px}
+.side nav button.m-top{font-weight:700;color:#E8E9F0;font-size:13.5px}
 .side nav button:hover{background:#1F2738;color:#fff}
-.side nav button[aria-current="page"]{background:#B08D57;color:#111827;font-weight:700}
-.side nav button.m-item[aria-current="page"]{background:#2A2418;color:#F3D9A8}
-.bola{margin-left:auto;background:#B08D57;color:#111827;font-size:11px;font-weight:800;min-width:20px;height:20px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px}
-.bola.verm{background:#E2735F;color:#fff}
-button[aria-current="page"] .bola:not(.verm){background:#111827;color:#F3D9A8}
+.side nav button[aria-current="page"]{background:#BDCF70;color:#111827;font-weight:700}
+.side nav button.m-item[aria-current="page"]{background:#25301A;color:#DCE8A8}
+.bola{margin-left:auto;background:#F5C518;color:#111827;font-size:11px;font-weight:800;min-width:20px;height:20px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px}
+.bola.verm{background:#D93025;color:#fff}
+button[aria-current="page"] .bola:not(.verm){background:#F5C518;color:#111827}
 .side-rodape{margin-top:auto;padding:10px 10px 0;border-top:1px solid #2A3346;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:#8E96A6}
-.side-rodape .sair{margin:0;color:#C9C3B8}
-.topo-cel{display:none;background:#151C2B;color:#E9E4DA;padding:10px 14px;align-items:center;gap:12px;position:sticky;top:0;z-index:10}
+.side-rodape .sair{margin:0;color:#C8CAD4}
+.topo-cel{display:none;background:#151C2B;color:#E8E9F0;padding:10px 14px;align-items:center;gap:12px;position:sticky;top:0;z-index:10}
 .topo-cel button{background:none;border:0;color:inherit;padding:4px;cursor:pointer}
 .topo-cel b{letter-spacing:3px}
 .topo-cel #topoTit{margin-left:auto;font-size:12.5px;opacity:.75}
@@ -43,7 +43,7 @@ button[aria-current="page"] .bola:not(.verm){background:#111827;color:#F3D9A8}
 .t-conta{margin:0;font-size:14px}
 .t-st{width:100%;border-radius:12px;padding:9px 12px;display:flex;flex-direction:column}
 .t-st small{opacity:.85}
-.t-st.ok{background:var(--ok-bg);color:var(--ok)}.t-st.warn{background:#F8E8DA;color:#A85C32}.t-st.bad{background:var(--bad-bg);color:var(--bad)}
+.t-st.ok{background:var(--ok-bg);color:var(--ok)}.t-st.warn{background:var(--warn-bg);color:var(--warn)}.t-st.bad{background:var(--bad-bg);color:var(--bad)}
 .t-mini{border:1px solid var(--line);border-radius:12px;padding:9px 12px;display:flex;flex-direction:column;background:var(--bg)}
 .t-mini span{font-size:12px;color:var(--muted)}
 .t-mini b{font-size:18px}
@@ -99,7 +99,7 @@ tr.pc-passou td{opacity:.65}
 .pc-revbox{margin-top:10px;border-top:1px dashed var(--accent);padding-top:8px;display:flex;flex-direction:column;gap:3px;font-size:13px}
 .pc-hist{display:flex;gap:8px;flex-wrap:wrap}
 .pc-h{border:1px solid var(--line);border-left:4px solid var(--line);border-radius:10px;padding:6px 10px;display:flex;flex-direction:column;font-size:12.5px;min-width:130px;background:var(--surface)}
-.pc-h.ok{border-left-color:var(--ok)}.pc-h.warn{border-left-color:var(--accent)}.pc-h.bad{border-left-color:#E2735F}
+.pc-h.ok{border-left-color:var(--ok)}.pc-h.warn{border-left-color:var(--warn)}.pc-h.bad{border-left-color:var(--bad)}
 .pc-h em{font-style:normal;color:var(--muted)}
 .pc-ano{margin-top:12px}.pc-ano summary{cursor:pointer;font-weight:600;font-size:14px}
 @media (max-width:700px){.pc-tot{grid-template-columns:repeat(2,1fr)}.oqf-i{flex-wrap:wrap}}
@@ -111,7 +111,7 @@ tr.pc-passou td{opacity:.65}
 .cal-sem .list .li{border-radius:10px}
 </style>
 <style>
-.fab-lead{position:fixed;right:18px;bottom:18px;z-index:12;border:0;border-radius:999px;padding:12px 18px;background:#B08D57;color:#111827;font:700 15px Figtree,system-ui,sans-serif;box-shadow:0 6px 18px rgba(17,24,39,.25);cursor:pointer}
+.fab-lead{position:fixed;right:18px;bottom:18px;z-index:12;border:0;border-radius:999px;padding:12px 18px;background:#BDCF70;color:#111827;font:700 15px Figtree,system-ui,sans-serif;box-shadow:0 6px 18px rgba(17,24,39,.25);cursor:pointer}
 .fab-lead span{font-size:18px;margin-right:2px}
 .fab-lead:hover{filter:brightness(1.05)}
 body.menu-aberto .fab-lead{display:none}
@@ -121,34 +121,43 @@ body.menu-aberto .fab-lead{display:none}
 .tw-card{background:#fff;color:#0F1419;border:1px solid #E1E8ED;border-radius:16px;padding:20px 22px;box-shadow:var(--shadow)}
 .tw-h{display:flex;gap:12px;align-items:center;margin-bottom:14px}
 .tw-av{width:48px;height:48px;border-radius:50%;object-fit:cover;flex:none}
-.tw-ini{width:48px;height:48px;border-radius:50%;flex:none;background:#F3EADB;color:#7E6034;font-weight:800;font-size:17px;display:flex;align-items:center;justify-content:center}
+.tw-ini{width:48px;height:48px;border-radius:50%;flex:none;background:#EEF3D8;color:#006D5B;font-weight:800;font-size:17px;display:flex;align-items:center;justify-content:center}
 .tw-card .tw-txt{font-size:16px}
 .depo-grade{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
 .dp-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:26px 22px 22px;text-align:center;display:flex;flex-direction:column;align-items:center;height:100%;box-sizing:border-box}
 .dp-ini{width:64px;height:64px;border-radius:50%;background:var(--gold-soft);color:var(--link);font-weight:800;font-size:20px;display:flex;align-items:center;justify-content:center;border:3px solid var(--surface);box-shadow:0 0 0 2px var(--accent);margin-bottom:16px}
 .dp-txt{font-size:15px;line-height:1.55;margin:0 0 18px;flex:1;color:var(--ink)}
-.dp-q{color:var(--accent);font-size:20px;font-weight:800;line-height:0}
+.dp-q{color:var(--link);font-size:20px;font-weight:800;line-height:0}
 .dp-nome{font-weight:800;color:var(--link);font-size:16px}
 .dp-sub{color:var(--muted);font-size:13px;margin-top:2px}
 .depo-wrap{display:flex;flex-direction:column}
 .tw-h b{display:block;font-size:16px}.tw-h span{color:#536471;font-size:14px}
 .tw-txt{margin:0 0 12px;line-height:1.45;white-space:pre-wrap}
 .tw-autor{color:#536471;font-size:14px}
-.depo-card{aspect-ratio:4/5;background:#111827;color:#F2EFEA;border-radius:14px;padding:28px 26px;position:relative;display:flex;flex-direction:column;box-shadow:var(--shadow);outline:1.5px solid #B08D57;outline-offset:-12px;overflow:hidden}
-.depo-aspas{font:700 90px/0.8 Figtree,sans-serif;color:#B08D57;margin-bottom:6px}
+.depo-card{aspect-ratio:4/5;background:#111827;color:#F6F5FF;border-radius:14px;padding:28px 26px;position:relative;display:flex;flex-direction:column;box-shadow:var(--shadow);outline:1.5px solid #BDCF70;outline-offset:-12px;overflow:hidden}
+.depo-aspas{font:700 90px/0.8 Figtree,sans-serif;color:#BDCF70;margin-bottom:6px}
 .depo-txt{font-size:16px;line-height:1.5;margin:0;flex:1;overflow:hidden}
-.depo-est{color:#B08D57;font-size:18px;letter-spacing:2px;margin-top:10px}
+.depo-est{color:#BDCF70;font-size:18px;letter-spacing:2px;margin-top:10px}
 .depo-nome{font-weight:800;font-size:18px;margin-top:4px}
-.depo-sub{font-size:12px;color:#C9C3B8}
+.depo-sub{font-size:12px;color:#C8CAD4}
 .depo-marca{display:flex;justify-content:space-between;align-items:baseline;margin-top:14px;font-size:12px}
-.depo-marca b{letter-spacing:4px}.depo-marca span{color:#B08D57;font-weight:600}
+.depo-marca b{letter-spacing:4px}.depo-marca span{color:#BDCF70;font-weight:600}
+</style>
+<style>
+html:root{--bg:#F6F5FF;--sunk:#ECEBF4;--line:#E2E1EC;--accent:#BDCF70;--accent-ink:#111827;--navy-ink:#F6F5FF;--link:#006D5B;--gold-soft:#EEF3D8;
+--ok:#1E8A44;--ok-bg:#E6F4EA;--warn:#9A6700;--warn-bg:#FFF4CC;--bad:#C62828;--bad-bg:#FDECEC;--info-bg:#E8EAF4}
+@media (prefers-color-scheme: dark){html:root:not([data-theme="light"]){--ink:#F6F5FF;--accent:#C7D884;--link:#6FD3B8;--gold-soft:#25301A;--navy-ink:#F6F5FF;
+--ok:#6FD394;--ok-bg:#123524;--warn:#F5C518;--warn-bg:#3A300D;--bad:#FF8A80;--bad-bg:#3D1818}}
+html:root[data-theme="dark"]{--ink:#F6F5FF;--accent:#C7D884;--link:#6FD3B8;--gold-soft:#25301A;--navy-ink:#F6F5FF;
+--ok:#6FD394;--ok-bg:#123524;--warn:#F5C518;--warn-bg:#3A300D;--bad:#FF8A80;--bad-bg:#3D1818}
+input[type=checkbox]{accent-color:var(--link)!important}
 </style>
 </head><body>
 <title>Escritório · Kagio Mentoria Financeira</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <script>window.__ponte=new Promise(function(r){window.__ponteOk=r});window.claude={use:function(n){return window.__ponte.then(function(api){return api(n)})}};</script>
-<script type="module" src="/escritorio/ponte.js?v=202612022225"></script>
+<script type="module" src="/escritorio/ponte.js?v=202612061617"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
@@ -372,7 +381,7 @@ Se você ainda não respondeu, peço que preencha antes da nossa primeira reuni�
 *2. Primeira reunião*
 {reuniao}
 
-*3. Sua Área da cliente*
+*3. Sua Área do cliente*
 No meu site você tem uma área só sua, com a sua próxima reunião, a sua jornada e todos os materiais do planejamento (planos de ação, planilhas e contrato):
 {area}
 
@@ -1302,7 +1311,7 @@ pos.agenda=()=>{
     const tema=temaReuniao(etapa,r);
     document.getElementById("ag_tit").value=`Planejamento Financeiro | ${c.nome} | Reunião ${r}${ETAPAS[etapa].total?"/"+ETAPAS[etapa].total:""} · ${tema}`;
     document.getElementById("ag_email").value=c.email||"";
-    document.getElementById("ag_desc").value=`${ETAPAS[etapa].nome} · Reunião ${r}: ${tema}${c.links?.drive?"\nÁrea da cliente: "+AREA_CLIENTE:""}`;
+    document.getElementById("ag_desc").value=`${ETAPAS[etapa].nome} · Reunião ${r}: ${tema}${c.links?.drive?"\nÁrea do cliente: "+AREA_CLIENTE:""}`;
     info.textContent=`${ETAPAS[c.etapa]?.nome||""}${emF?` · reunião ${r}`:" · será a 1ª reunião da Fase 1"}`;
   };
   sel.addEventListener("change",preencher);
@@ -1762,7 +1771,7 @@ pos.boasvindas=()=>{
     wa.href=tel?`https://api.whatsapp.com/send?phone=55${tel}&text=${encodeURIComponent(txt.value)}`:`https://api.whatsapp.com/send?text=${encodeURIComponent(txt.value)}`};
   const carregar=()=>{const c=S.clientes.find(x=>x.id===sel.value);txt.value=montarMsg(c);atualizarPrev();
     const semEmail=!!c&&!String(c.email||"").trim();
-    document.getElementById("bv_msg").innerHTML=semEmail?`<span style="color:var(--neg,#A85C32);font-weight:600">Falta o e-mail desta cliente. Sem ele, ela não consegue entrar na Área da cliente. Cadastre na ficha dela antes de enviar a mensagem.</span>`:(c?`A cliente entra na Área da cliente com <b>${esc(String(c.email).trim().toLowerCase())}</b>. Confira se o e-mail está certo antes de enviar.`:"");
+    document.getElementById("bv_msg").innerHTML=semEmail?`<span style="color:var(--bad);font-weight:600">Falta o e-mail desta cliente. Sem ele, ela não consegue entrar na Área do cliente. Cadastre na ficha dela antes de enviar a mensagem.</span>`:(c?`A cliente entra na Área do cliente com <b>${esc(String(c.email).trim().toLowerCase())}</b>. Confira se o e-mail está certo antes de enviar.`:"");
     document.getElementById("bv_copy").disabled=semEmail;wa.style.pointerEvents=semEmail?"none":"";wa.style.opacity=semEmail?".45":"";wa.setAttribute("aria-disabled",semEmail?"true":"false")};
   sel.addEventListener("change",carregar);txt.addEventListener("input",atualizarPrev);
   if(S.extra)sel.value=S.extra;carregar();
@@ -1899,8 +1908,8 @@ function vAjustes(){
     ${inp("linkDrive","Pasta de clientes no Drive",c.linkDrive,"https://drive.google.com/…","url",true)}
     ${inp("linkAutentique","Autentique",c.linkAutentique,"","url",true)}<label class="f full">Envio de contratos pelo Autentique<select id="cf_autentiqueTeste"><option value="sim" ${c.autentiqueTeste!=="nao"?"selected":""}>Modo teste (não vale como assinatura; use para experimentar)</option><option value="nao" ${c.autentiqueTeste==="nao"?"selected":""}>Valendo (assinatura de verdade)</option></select></label></div>
     <div class="row" style="margin-top:10px">${[["linkDrive","Drive"],["linkAutentique","Autentique"],["linkDiagnostico","Diagnóstico"]].filter(([k])=>c[k]).map(([k,n])=>`<a class="btn sm" href="${esc(c[k])}" target="_blank" rel="noopener">${n}</a>`).join("")}</div></fieldset>
-  <fieldset class="panel"><legend>Área da cliente: sistema financeiro</legend>
-    <p class="small muted" style="margin:0 0 8px">O botão "Abrir o sistema financeiro" da área da cliente usa estes links: no Android abre o app pela Play Store, no iPhone pela App Store e no computador abre a versão web. Se a ficha da cliente tiver um link próprio em "Painel financeiro / plataforma", ele vale no lugar do link web.</p><div class="form">
+  <fieldset class="panel"><legend>Área do cliente: sistema financeiro</legend>
+    <p class="small muted" style="margin:0 0 8px">O botão "Abrir o sistema financeiro" da área do cliente usa estes links: no Android abre o app pela Play Store, no iPhone pela App Store e no computador abre a versão web. Se a ficha da cliente tiver um link próprio em "Painel financeiro / plataforma", ele vale no lugar do link web.</p><div class="form">
     ${inp("linkSistemaWeb","Versão web (navegador)",c.linkSistemaWeb,"https://…","url",true)}
     ${inp("linkSistemaAndroid","App para Android (link da Play Store)",c.linkSistemaAndroid,"https://play.google.com/…","url",true)}
     ${inp("linkSistemaIOS","App para iPhone (link da App Store)",c.linkSistemaIOS,"https://apps.apple.com/…","url",true)}</div></fieldset>
@@ -1917,7 +1926,7 @@ function vAjustes(){
     <textarea id="cf_msgCobranca" style="min-height:150px">${esc(c.msgCobranca||MSG_COBRANCA)}</textarea>
     <div class="row" style="margin-top:8px"><button type="button" class="btn sm ghost" id="cf_reset2">Voltar ao texto original</button></div></fieldset>
   <fieldset class="panel"><legend>Modelo da mensagem de boas-vindas</legend>
-    <p class="small muted" style="margin:0 0 8px">Use {nome}, {diagnostico}, {area} (link da Área da cliente com o e-mail dela) e {reuniao}: o painel troca pelos dados de cada cliente.</p>
+    <p class="small muted" style="margin:0 0 8px">Use {nome}, {diagnostico}, {area} (link da Área do cliente com o e-mail dela) e {reuniao}: o painel troca pelos dados de cada cliente.</p>
     <textarea id="cf_msg" style="min-height:360px">${esc(c.msg||MSG_PADRAO)}</textarea>
     <div class="row" style="margin-top:8px"><button type="button" class="btn sm ghost" id="cf_reset">Voltar ao texto original</button></div></fieldset>
   <div class="row"><button class="btn primary">Salvar ajustes</button><span class="small muted" id="cf_msgok"></span></div></form>`;
@@ -2016,7 +2025,7 @@ function gaugeEsc(pct){
   const ang=Math.PI*(1-p),mx=cx+r*Math.cos(ang),my=cy-r*Math.sin(ang);
   const ticks=[0,.25,.5,.75,1].map(t=>{const a=Math.PI*(1-t);return `<line x1="${cx+(r+13)*Math.cos(a)}" y1="${cy-(r+13)*Math.sin(a)}" x2="${cx+(r+18)*Math.cos(a)}" y2="${cy-(r+18)*Math.sin(a)}" stroke="var(--line)" stroke-width="2" stroke-linecap="round"/>`}).join("");
   return `<svg class="gauge" viewBox="0 0 200 112" width="210" height="118" role="img" aria-label="${Math.round(pct)}% da meta do mês">
-    <defs><linearGradient id="gGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#E2735F"/><stop offset=".5" stop-color="#C9A063"/><stop offset="1" stop-color="#3E9A6E"/></linearGradient></defs>
+    <defs><linearGradient id="gGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#D93025"/><stop offset=".5" stop-color="#F5C518"/><stop offset="1" stop-color="#1E8A44"/></linearGradient></defs>
     ${ticks}
     <path d="M${cx-r} ${cy} A${r} ${r} 0 0 1 ${cx+r} ${cy}" fill="none" stroke="var(--sunk)" stroke-width="14" stroke-linecap="round"/>
     <path d="M${cx-r} ${cy} A${r} ${r} 0 0 1 ${cx+r} ${cy}" fill="none" stroke="url(#gGrad)" stroke-width="14" stroke-linecap="round" stroke-dasharray="${(L*p).toFixed(1)} ${L.toFixed(1)}"${p===0?' opacity="0"':""}/>
@@ -2625,11 +2634,11 @@ document.addEventListener("input",e=>{const el=e.target;if(!(el instanceof HTMLI
 <script>
 /* ===== Mensagens prontas: escolhe a mensagem e a cliente (12/2026) ===== */
 const TIPOS_MSG=[
-  ["boasvindas","Boas-vindas (cliente nova)","Vem com o nome, o acesso à Área da cliente, o diagnóstico e a 1ª reunião. O modelo-base fica em Ajustes."],
+  ["boasvindas","Boas-vindas (cliente nova)","Vem com o nome, o acesso à Área do cliente, o diagnóstico e a 1ª reunião. O modelo-base fica em Ajustes."],
   ["lembrete","Lembrete de reunião","Usa a próxima reunião marcada na ficha (dia, hora e link do Meet). O modelo fica em Ajustes."],
   ["plano","Plano de ação da última reunião","Resumo da reunião e as sugestões do último plano de ação registrado na ficha."],
   ["cobranca","Cobrança de mensalidade","Usa a próxima mensalidade em aberto da cliente no Financeiro. O modelo fica em Ajustes."],
-  ["area","Acesso à Área da cliente","O link da Área da cliente e o e-mail que ela usa para entrar."],
+  ["area","Acesso à Área do cliente","O link da Área do cliente e o e-mail que ela usa para entrar."],
   ["indicacao","Pedido de indicação","Para pedir que ela indique alguém que também precisa organizar a vida financeira."]];
 function msgPorTipo(tipo,c){
   if(!c)return "";
@@ -2640,7 +2649,7 @@ function msgPorTipo(tipo,c){
   if(tipo==="plano"){const pl=c.planos||[];const ult=pl[pl.length-1];return ult?msgPlano(c,ult):`(Esta cliente ainda não tem plano de ação registrado. Registre na ficha dela, em Planos de ação.)`}
   if(tipo==="cobranca"){const f=S.fin.filter(x=>x.tipo==="receita"&&x.clienteId===c.id&&!x.pago&&x.data).sort((a,b)=>a.data.localeCompare(b.data))[0];
     return f?msgCobranca(f):msgCobranca({clienteId:c.id,valor:valorFase(c,c.etapa)||c.valores?.v1||S.cfg.v1,data:hojeISO()})+"\n\n(ATENÇÃO: não achei mensalidade em aberto desta cliente no Financeiro; confira o valor e o vencimento)"}
-  if(tipo==="area")return `Oi, ${nome}! Tudo bem? 😊\n\nAqui está o acesso à sua *Área da cliente*, onde ficam o seu plano de ação, as planilhas e os documentos da nossa mentoria:\n${textoArea(c)}\n\nSe tiver qualquer dificuldade para entrar, me chama aqui.`;
+  if(tipo==="area")return `Oi, ${nome}! Tudo bem? 😊\n\nAqui está o acesso à sua *Área do cliente*, onde ficam o seu plano de ação, as planilhas e os documentos da nossa mentoria:\n${textoArea(c)}\n\nSe tiver qualquer dificuldade para entrar, me chama aqui.`;
   if(tipo==="indicacao")return `Oi, ${nome}! Tudo bem? 😊\n\nQueria te pedir uma ajuda: você conhece alguém que, como você, ganha bem mas sente que o dinheiro escapa, ou mistura as contas da casa com as da empresa?\n\nSe lembrar de alguém, me passa o contato (ou manda o meu: ksalvalagio.com.br). Eu ofereço uma conversa de diagnóstico, sem compromisso. 💙\n\nObrigada pela confiança de sempre!`;
   return "";
 }
@@ -2664,7 +2673,7 @@ pos.boasvindas=()=>{
     wa.href=tel?`https://api.whatsapp.com/send?phone=55${tel}&text=${encodeURIComponent(txt.value)}`:`https://api.whatsapp.com/send?text=${encodeURIComponent(txt.value)}`};
   const carregar=()=>{const tipo=tipoSel.value;const c=S.clientes.find(x=>x.id===sel.value);txt.value=msgPorTipo(tipo,c);atualizarPrev();
     const precisaEmail=["boasvindas","area"].includes(tipo);const semEmail=precisaEmail&&!!c&&!String(c.email||"").trim();
-    document.getElementById("bv_msg").innerHTML=!c?"Escolha a cliente para montar a mensagem.":semEmail?`<span style="color:var(--neg,#A85C32);font-weight:600">Falta o e-mail desta cliente. Sem ele, ela não consegue entrar na Área da cliente. Cadastre na ficha dela antes de enviar a mensagem.</span>`:precisaEmail?`A cliente entra na Área da cliente com <b>${esc(String(c.email).trim().toLowerCase())}</b>. Confira se o e-mail está certo antes de enviar.`:(c.telefone?"":"Esta cliente não tem WhatsApp na ficha: o botão abre o WhatsApp para você escolher o contato.");
+    document.getElementById("bv_msg").innerHTML=!c?"Escolha a cliente para montar a mensagem.":semEmail?`<span style="color:var(--bad);font-weight:600">Falta o e-mail desta cliente. Sem ele, ela não consegue entrar na Área do cliente. Cadastre na ficha dela antes de enviar a mensagem.</span>`:precisaEmail?`A cliente entra na Área do cliente com <b>${esc(String(c.email).trim().toLowerCase())}</b>. Confira se o e-mail está certo antes de enviar.`:(c.telefone?"":"Esta cliente não tem WhatsApp na ficha: o botão abre o WhatsApp para você escolher o contato.");
     document.getElementById("bv_copy").disabled=semEmail;wa.style.pointerEvents=semEmail?"none":"";wa.style.opacity=semEmail?".45":"";wa.setAttribute("aria-disabled",semEmail?"true":"false")};
   tipoSel.addEventListener("change",()=>{S.tipoMsg=tipoSel.value;const cli=sel.value;render();const s2=document.getElementById("bv_cli");if(s2&&cli){s2.value=cli;s2.dispatchEvent(new Event("change"))}});
   sel.addEventListener("change",carregar);txt.addEventListener("input",atualizarPrev);
@@ -2780,7 +2789,7 @@ renderAgendaParts=function(){_renderAgendaOrig();if(S.cfg.linkAgendamento)leadsD
 
 /* ---------- avaliação no fim de cada fase ---------- */
 function pedirAvaliacao(cid,fase){const c=S.clientes.find(x=>x.id===cid);if(!c)return;
-  salvar("clientes",cid,{avaliacaoPedida:fase||c.etapa});toast(`Avaliação liberada na Área da cliente de ${primeiroNome(c.nome)}`)}
+  salvar("clientes",cid,{avaliacaoPedida:fase||c.etapa});toast(`Avaliação liberada na Área do cliente de ${primeiroNome(c.nome)}`)}
 function avaliacoesTodas(){return S.clientes.flatMap(c=>Object.values(c.avaliacoes||{}).map(a=>({...a,c})))}
 const _taxasOrig=taxasEsc;
 taxasEsc=function(){const t=_taxasOrig();const av=avaliacoesTodas();
@@ -2792,23 +2801,23 @@ VIEWS_EXTRA.metas=function(){const h=_metasExtras();const av=avaliacoesTodas().s
 /* card do Acompanhamento: mostra a avaliação e permite liberar a qualquer momento */
 const _cardAcompOrig=cardAcomp;
 cardAcomp=function(c){const h=_cardAcompOrig(c);const ped=c.avaliacaoPedida;const av=ped&&c.avaliacoes?.[ped];const ult=Object.values(c.avaliacoes||{}).sort((a,b)=>String(b.data).localeCompare(String(a.data)))[0];
-  const linha=ped&&!av?`<div class="small" style="color:var(--link)">⭐ Avaliação da ${esc(ETAPAS[ped]?.nome||ped)} liberada na Área da cliente, aguardando resposta</div>`
+  const linha=ped&&!av?`<div class="small" style="color:var(--link)">⭐ Avaliação da ${esc(ETAPAS[ped]?.nome||ped)} liberada na Área do cliente, aguardando resposta</div>`
     :ult?`<div class="small">⭐ Última avaliação: <b>${esc(ult.nota)}/10</b> (${esc(ETAPAS[ult.fase]?.nome||ult.fase)})</div>`:"";
   return h.replace('<div class="row"><button class="btn sm" onclick="abrirCliente(',`${linha}<div class="row"><button class="btn sm" onclick="abrirCliente(`)
-    .replace(/(<\/div>\s*<\/article>)$/,`<button class="btn sm ghost" onclick="pedirAvaliacao('${c.id}')" title="Libera a avaliação da fase atual na Área da cliente">Pedir avaliação</button>$1`)};
+    .replace(/(<\/div>\s*<\/article>)$/,`<button class="btn sm ghost" onclick="pedirAvaliacao('${c.id}')" title="Libera a avaliação da fase atual na Área do cliente">Pedir avaliação</button>$1`)};
 /* Mensagens prontas: aviso para a cliente responder a avaliação */
-TIPOS_MSG.push(["avaliacao","Pedido de avaliação da fase","Avisa que a avaliação da fase está liberada na Área da cliente. Libere antes em Acompanhamento › Pedir avaliação (ela também é liberada sozinha quando a cliente termina uma fase)."]);
+TIPOS_MSG.push(["avaliacao","Pedido de avaliação da fase","Avisa que a avaliação da fase está liberada na Área do cliente. Libere antes em Acompanhamento › Pedir avaliação (ela também é liberada sozinha quando a cliente termina uma fase)."]);
 const _msgPorTipoOrig=msgPorTipo;
 msgPorTipo=function(tipo,c){if(tipo!=="avaliacao")return _msgPorTipoOrig(tipo,c);if(!c)return "";
-  return `Oi, ${primeiroNome(c.nome)}! Tudo bem? 😊\n\nQueria muito saber como está sendo a mentoria para você. Deixei uma avaliação rapidinha (leva 1 minuto) na sua *Área da cliente*:\n${AREA_CLIENTE}\n\nSua opinião me ajuda a melhorar cada reunião. Obrigada! 💛`};
+  return `Oi, ${primeiroNome(c.nome)}! Tudo bem? 😊\n\nQueria muito saber como está sendo a mentoria para você. Deixei uma avaliação rapidinha (leva 1 minuto) na sua *Área do cliente*:\n${AREA_CLIENTE}\n\nSua opinião me ajuda a melhorar cada reunião. Obrigada! 💛`};
 
-/* Mensagem do plano de ação: avisa que o plano também está na Área da cliente (com o passo a passo no 1º plano) */
+/* Mensagem do plano de ação: avisa que o plano também está na Área do cliente (com o passo a passo no 1º plano) */
 const _msgPlanoOrig=msgPlano;
 msgPlano=function(c,p){const t=_msgPlanoOrig(c,p);const temItens=(p.itens||[]).some(i=>String(i.t||"").trim());if(!temItens)return t;
   const primeiro=(c.planos||[]).length<=1||Number(p.n)===1;const email=String(c.email||"").trim().toLowerCase();
   const area=primeiro
-    ?`*Seu plano também fica na sua Área da cliente:* ${AREA_CLIENTE}\n${email?`Para entrar, use o e-mail *${email}*: chega um link de acesso na hora, sem senha. `:""}Lá você vê as sugestões e pode marcar cada uma conforme for colocando em prática. Se preferir, também pode me contar por aqui mesmo, do jeito que for mais fácil para você.`
-    :`Ele também está na sua Área da cliente (${AREA_CLIENTE}), para você ir marcando o que já fez. Ou, se preferir, me conta por aqui. 😉`;
+    ?`*Seu plano também fica na sua Área do cliente:* ${AREA_CLIENTE}\n${email?`Para entrar, use o e-mail *${email}*: chega um link de acesso na hora, sem senha. `:""}Lá você vê as sugestões e pode marcar cada uma conforme for colocando em prática. Se preferir, também pode me contar por aqui mesmo, do jeito que for mais fácil para você.`
+    :`Ele também está na sua Área do cliente (${AREA_CLIENTE}), para você ir marcando o que já fez. Ou, se preferir, me conta por aqui. 😉`;
   const fim="Qualquer dúvida, é só me chamar por aqui. Vai no seu ritmo! 💙";
   return t.includes(fim)?t.replace(fim,area+"\n\n"+fim):t+"\n\n"+area};
 
