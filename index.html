@@ -288,6 +288,11 @@
   .wa-card .t strong{ display:block; font-size:1rem; }
   .wa-card .t span{ display:block; font-size:0.84rem; color:var(--fg-dim); margin-top:2px; }
   .wa-card .go{ color:var(--accent-text); font-weight:800; font-size:1.1rem; }
+  .wa-card.diag-card{ margin-top:12px; }
+  .wa-card.diag-card:hover{ border-color:var(--gold); }
+  .diag-card .wa-ico{ background:var(--navy); color:var(--gold); font-weight:900; font-size:0.78rem; letter-spacing:0.02em; }
+  .diag-link{ margin:16px 0 0; font-size:0.92rem; color:var(--fg-dim); }
+  .diag-link a{ color:var(--accent-text); font-weight:700; text-decoration:none; border-bottom:1px solid currentColor; }
 
   .form-card{
     background:var(--navy); color:var(--cream); border-radius:24px; padding:32px 26px;
@@ -449,6 +454,7 @@
       <a href="#metodo">Como funciona</a>
       <a href="#sobre">Sobre</a>
       <a href="#faq">Dúvidas</a>
+      <a href="/diagnostico/">Diagnóstico</a>
     </div>
     <div class="nav-btns">
       <a class="btn btn-ghost btn-sm btn-cli" href="/cliente/" aria-label="Área do cliente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 018 0v2.5"/></svg><span>Área do cliente</span></a>
@@ -467,6 +473,7 @@
         <a class="btn btn-gold" href="#contato">Quero uma conversa gratuita</a>
         <a class="btn btn-ghost" href="#metodo">Como funciona ↓</a>
       </div>
+      <p class="diag-link">Prefere começar por conta própria? <a href="/diagnostico/">Faça o diagnóstico financeiro gratuito →</a></p>
       <p class="online-badge"><span class="dot"></span>Atendimento 100% online, de qualquer cidade</p>
       <div class="credentials">
         <span>Contadora</span>
@@ -738,6 +745,15 @@
         <span class="t">
           <strong>Prefere falar direto comigo?</strong>
           <span>Me chama no WhatsApp · (66) 99256-8559</span>
+        </span>
+        <span class="go" aria-hidden="true">→</span>
+      </a>
+
+      <a class="wa-card diag-card" href="/diagnostico/">
+        <span class="wa-ico" aria-hidden="true">0–100</span>
+        <span class="t">
+          <strong>Quer ver os seus números antes?</strong>
+          <span>Faça o diagnóstico financeiro online: nota, números e PDF na hora</span>
         </span>
         <span class="go" aria-hidden="true">→</span>
       </a>

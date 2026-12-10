@@ -86,6 +86,8 @@
   .opcoes input:checked + span{ background:var(--navy); color:var(--cream); border-color:var(--navy); }
   .opcoes input:focus-visible + span{ box-shadow:0 0 0 3px rgba(0,109,91,0.3); }
   .opcoes.col{ flex-direction:column; }
+  .opcoes.grade-op{ display:grid; grid-template-columns:1fr 1fr; }
+  .opcoes.grade-op span{ display:flex; align-items:center; justify-content:center; text-align:center; height:100%; min-height:48px; border-radius:14px; }
   .opcoes.col span{ display:block; border-radius:14px; }
 
   /* dívidas e objetivos */
@@ -214,18 +216,7 @@
           <div class="field"><label for="nascimento">Data de nascimento</label><input id="nascimento" name="nascimento" type="date" min="1920-01-01"></div>
           <div class="field"><label for="profissao">Profissão</label><input id="profissao" name="profissao" maxlength="80" autocomplete="organization-title"></div>
         </div>
-        <span class="rot">É casado(a) ou vive em união estável?</span>
-        <div class="opcoes" style="margin-top:8px">
-          <label><input type="radio" name="casado" value="Sim"><span>Sim</span></label>
-          <label><input type="radio" name="casado" value="Não"><span>Não</span></label>
-        </div>
-        <span class="rot">Filhos</span>
-        <div class="opcoes" style="margin-top:8px">
-          <label><input type="radio" name="filhos" value="Nenhum"><span>Nenhum</span></label>
-          <label><input type="radio" name="filhos" value="1"><span>1</span></label>
-          <label><input type="radio" name="filhos" value="2"><span>2</span></label>
-          <label><input type="radio" name="filhos" value="3 ou mais"><span>3 ou mais</span></label>
-        </div>
+        <div class="grade g2"><div class="field"><label for="casado">É casado(a) ou vive em união estável?</label><select id="casado" name="casado"><option value="">Escolha uma opção</option><option value="Sim">Sim</option><option value="Não">Não</option></select></div><div class="field"><label for="filhos">Filhos</label><select id="filhos" name="filhos"><option value="">Escolha uma opção</option><option value="Nenhum">Nenhum</option><option value="1">1</option><option value="2">2</option><option value="3 ou mais">3 ou mais</option></select></div></div>
       </div>
 
       <!-- 2. Renda e gastos -->
@@ -260,14 +251,7 @@
       <div class="etapa" data-etapa="3">
         <h2>Situação e dívidas</h2>
         <p class="sub">Sem julgamento: é só para entender o seu ponto de partida.</p>
-        <span class="rot">Qual frase combina mais com você hoje?</span>
-        <div class="opcoes col" style="margin-top:8px">
-          <label><input type="radio" name="situacao" value="Tenho dívidas descontroladas"><span>Tenho dívidas descontroladas</span></label>
-          <label><input type="radio" name="situacao" value="Tenho dívidas, mas controladas"><span>Tenho dívidas, mas controladas</span></label>
-          <label><input type="radio" name="situacao" value="Fico no zero a zero"><span>Fico no zero a zero</span></label>
-          <label><input type="radio" name="situacao" value="Invisto pouco"><span>Sobra um pouco e invisto pouco</span></label>
-          <label><input type="radio" name="situacao" value="Invisto constantemente"><span>Invisto constantemente</span></label>
-        </div>
+        <div class="field"><label for="situacao">Qual frase combina mais com você hoje?</label><select id="situacao" name="situacao"><option value="">Escolha uma opção</option><option value="Tenho dívidas descontroladas">Tenho dívidas descontroladas</option><option value="Tenho dívidas, mas controladas">Tenho dívidas, mas controladas</option><option value="Fico no zero a zero">Fico no zero a zero</option><option value="Invisto pouco">Sobra um pouco e invisto pouco</option><option value="Invisto constantemente">Invisto constantemente</option></select></div>
         <h3>Marque as dívidas que você tem hoje</h3>
         <p class="dica" style="margin:-4px 0 12px">Para cada uma, coloque quanto falta pagar e a parcela do mês. Se não tiver nenhuma, é só seguir.</p>
         <div id="dividas"></div>
@@ -301,43 +285,16 @@
         <p class="sub">O que você quer conquistar? Coloque o valor e em quantos meses. A conta mostra quanto guardar por mês, já descontando o que você tem guardado.</p>
         <div id="objetivos"></div>
         <button type="button" class="mais" id="add-obj">+ Adicionar objetivo</button>
-        <h3>Você investe de forma recorrente?</h3>
-        <div class="opcoes">
-          <label><input type="radio" name="recorrente" value="Sim, todo mês"><span>Sim, todo mês</span></label>
-          <label><input type="radio" name="recorrente" value="Às vezes"><span>Às vezes</span></label>
-          <label><input type="radio" name="recorrente" value="Não"><span>Não</span></label>
-        </div>
-        <h3>Quanto você se preocupa com proteção (saúde, seguro, imprevistos)?</h3>
-        <div class="opcoes">
-          <label><input type="radio" name="preocupacao" value="Pouco"><span>Pouco</span></label>
-          <label><input type="radio" name="preocupacao" value="Mais ou menos"><span>Mais ou menos</span></label>
-          <label><input type="radio" name="preocupacao" value="Muito"><span>Muito</span></label>
-        </div>
+        <div style="margin-top:18px"></div><div class="field"><label for="recorrente">Você investe de forma recorrente?</label><select id="recorrente" name="recorrente"><option value="">Escolha uma opção</option><option value="Sim, todo mês">Sim, todo mês</option><option value="Às vezes">Às vezes</option><option value="Não">Não</option></select></div><div class="field"><label for="preocupacao">Quanto você se preocupa com proteção (saúde, seguro, imprevistos)?</label><select id="preocupacao" name="preocupacao"><option value="">Escolha uma opção</option><option value="Pouco">Pouco</option><option value="Mais ou menos">Mais ou menos</option><option value="Muito">Muito</option></select></div>
       </div>
 
       <!-- 6. Proteção -->
       <div class="etapa" data-etapa="6">
         <h2>Proteção e reserva</h2>
         <p class="sub">Última etapa!</p>
-        <span class="rot">Tem plano de saúde?</span>
-        <div class="opcoes" style="margin-top:8px">
-          <label><input type="radio" name="plano" value="Sim"><span>Sim</span></label>
-          <label><input type="radio" name="plano" value="Não"><span>Não</span></label>
-        </div>
-        <span class="rot">Tem seguro de vida?</span>
-        <div class="opcoes" style="margin-top:8px">
-          <label><input type="radio" name="seguro" value="Sim"><span>Sim</span></label>
-          <label><input type="radio" name="seguro" value="Não"><span>Não</span></label>
-        </div>
-        <span class="rot">Se a sua renda parasse hoje, por quanto tempo a sua reserva pagaria as contas?</span>
-        <div class="opcoes col" style="margin-top:8px">
-          <label><input type="radio" name="faixaReserva" value="Não tenho reserva"><span>Não tenho reserva</span></label>
-          <label><input type="radio" name="faixaReserva" value="Menos de 3 meses"><span>Menos de 3 meses</span></label>
-          <label><input type="radio" name="faixaReserva" value="De 3 a 6 meses"><span>De 3 a 6 meses</span></label>
-          <label><input type="radio" name="faixaReserva" value="Mais de 6 meses"><span>Mais de 6 meses</span></label>
-        </div>
-        <span class="rot">O que você espera melhorar?</span>
-        <div class="opcoes" style="margin-top:8px">
+        <div class="grade g2"><div class="field"><label for="plano">Tem plano de saúde?</label><select id="plano" name="plano"><option value="">Escolha uma opção</option><option value="Sim">Sim</option><option value="Não">Não</option></select></div><div class="field"><label for="seguro">Tem seguro de vida?</label><select id="seguro" name="seguro"><option value="">Escolha uma opção</option><option value="Sim">Sim</option><option value="Não">Não</option></select></div></div><div class="field"><label for="faixaReserva">Se a sua renda parasse hoje, por quanto tempo a sua reserva pagaria as contas?</label><select id="faixaReserva" name="faixaReserva"><option value="">Escolha uma opção</option><option value="Não tenho reserva">Não tenho reserva</option><option value="Menos de 3 meses">Menos de 3 meses</option><option value="De 3 a 6 meses">De 3 a 6 meses</option><option value="Mais de 6 meses">Mais de 6 meses</option></select></div>
+        <span class="rot">O que você espera melhorar? <span class="dica">(pode marcar mais de uma)</span></span>
+        <div class="opcoes grade-op" style="margin-top:8px">
           <label><input type="checkbox" name="melhorar" value="Sair das dívidas"><span>Sair das dívidas</span></label>
           <label><input type="checkbox" name="melhorar" value="Organizar os gastos"><span>Organizar os gastos</span></label>
           <label><input type="checkbox" name="melhorar" value="Montar a reserva"><span>Montar a reserva</span></label>
@@ -612,7 +569,7 @@
   /* ---------- navegação ---------- */
   var err = document.getElementById("err");
   function erro(msg, campo){ err.textContent = msg; err.classList.add("show"); if(campo && campo.focus) campo.focus(); return false; }
-  function marcado(n){ return !!form.querySelector('input[name="' + n + '"]:checked'); }
+  function marcado(n){ var el = form.elements[n]; if(el && el.tagName === "SELECT") return !!el.value; return !!form.querySelector('input[name="' + n + '"]:checked'); }
   function valida(n){
     err.classList.remove("show");
     if(n === 1){
