@@ -152,6 +152,14 @@ body.menu-aberto .fab-lead{display:none}
 .le-q{flex:1;min-width:180px;display:flex;flex-direction:column}
 </style>
 <style>
+.eq-painel .le-lista li{flex-direction:column;align-items:stretch}
+.eq-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.eq-txt{width:100%;box-sizing:border-box;font:14px/1.45 Figtree,system-ui,sans-serif;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--sunk);color:var(--ink);resize:vertical}
+.eq-prox{margin-top:10px}.eq-prox summary{cursor:pointer;color:var(--link);font-weight:700}
+.eq-prox ul{margin:6px 0 0;padding-left:18px}
+.banner.warn{background:var(--warn-bg)}
+</style>
+<style>
 html:root{--bg:#F6F5FF;--sunk:#ECEBF4;--line:#E2E1EC;--accent:#BDCF70;--accent-ink:#111827;--navy-ink:#F6F5FF;--link:#006D5B;--gold-soft:#EEF3D8;
 --ok:#1E8A44;--ok-bg:#E6F4EA;--warn:#9A6700;--warn-bg:#FFF4CC;--bad:#C62828;--bad-bg:#FDECEC;--info-bg:#E8EAF4}
 @media (prefers-color-scheme: dark){html:root:not([data-theme="light"]){--ink:#F6F5FF;--accent:#C7D884;--link:#6FD3B8;--gold-soft:#25301A;--navy-ink:#F6F5FF;
@@ -165,7 +173,7 @@ input[type=checkbox]{accent-color:var(--link)!important}
 <meta name="robots" content="noindex, nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <script>window.__ponte=new Promise(function(r){window.__ponteOk=r});window.claude={use:function(n){return window.__ponte.then(function(api){return api(n)})}};</script>
-<script type="module" src="/escritorio/ponte.js?v=202612090914"></script>
+<script type="module" src="/escritorio/ponte.js?v=202612101550"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
@@ -358,7 +366,7 @@ const LEAD_ETAPAS={
   perdeu:{nome:"Não fechou",sub:"Guardar o motivo"}
 };
 const ORDEM_LEADS=["novo","diagnostico","proposta","negociando","fechou","perdeu"];
-const ORIGENS=["Instagram","Indicação","Rede de contatos","Agendamento online","Lista de espera","Site","Diagnóstico online","WhatsApp","Outro"];
+const ORIGENS=["Instagram","Indicação","Rede de contatos","Agendamento online","Lista de espera","Diagnóstico","Site","Diagnóstico online","WhatsApp","Outro"];
 const CHECKLIST=[
   ["contratoEnviado","Contrato enviado pelo Autentique"],
   ["contratoAssinado","Contrato assinado pelas duas partes"],
@@ -854,8 +862,8 @@ async function puxarLeadsSite(btn){
       else if(ja){repetidos++}
       else{
         const notas=[nomeIndicou?"Indicada por "+nomeIndicou+" (link de indicação do site)":"",mensagem?"Mensagem do site: "+mensagem:""].filter(Boolean).join("\n");
-        const id=await criar("leads",{nome,telefone:whats,email,origem:nomeIndicou?"Indicação":(/^lista de espera/i.test(canal)?"Lista de espera":"Site"),indicadaPor:nomeIndicou,interesse:interesseDoSite(para),etapa:"novo",
-          proxPasso:/^lista de espera/i.test(canal)?"Avisar quando a agenda abrir":"Chamar no WhatsApp",proxData:/^lista de espera/i.test(canal)?"":hojeISO(),notas:/^lista de espera/i.test(canal)?["Entrou na lista de espera pelo site em "+quando,notas].filter(Boolean).join("\n"):notas,siteChave:chave,
+        const id=await criar("leads",{nome,telefone:whats,email,origem:nomeIndicou?"Indicação":(/^lista de espera/i.test(canal)?"Lista de espera":/^diagn/i.test(canal)?"Diagnóstico":"Site"),indicadaPor:nomeIndicou,interesse:interesseDoSite(para),etapa:"novo",
+          proxPasso:/^lista de espera/i.test(canal)?"Avisar quando a agenda abrir":/^diagn/i.test(canal)?"Esquentar: tentativa 1 (se não marcar conversa)":"Chamar no WhatsApp",proxData:/^lista de espera/i.test(canal)?"":/^diagn/i.test(canal)?addDias(diaDoDiag({site:{recebidoEm:quando}}),7):hojeISO(),notas:/^lista de espera/i.test(canal)?["Entrou na lista de espera pelo site em "+quando,notas].filter(Boolean).join("\n"):notas,siteChave:chave,
           site:{recebidoEm:quando,canal,objetivo,renda,cidade,para,atendimento,desafio,planejou,urgencia,horario,mensagem}});
         if(!id)throw new Error("salvar");
         novos++;
@@ -2960,6 +2968,57 @@ pos.ajustes=function(){_posAjustesLista?.();document.getElementById("cx_salvar_f
   const fech=document.getElementById("cx_fechada").checked?"sim":"nao";const reabre=document.getElementById("cx_reabre").value.trim().slice(0,80)||"em breve";
   await salvar("config","geral",{agendaFechada:fech,agendaReabre:reabre});Object.assign(S.cfg,{agendaFechada:fech,agendaReabre:reabre});
   toast(fech==="sim"?"Agenda fechada. O site passa a levar para a lista de espera em até 5 minutos.":"Agenda aberta. O site volta ao formulário em até 5 minutos.")})};
+render();
+</script>
+
+<script>
+/* ---------- Diagnóstico do site: lista de esquentar (7, 30 e 90 dias) ----------
+   Mostra quem fez o diagnóstico em /diagnostico e ainda não marcou conversa (etapa "Novo contato").
+   A Kariny copia o texto e manda pelo WhatsApp se quiser; nada é disparado sozinho.
+   Sai da lista quem marcou conversa (muda de etapa), quem pediu para parar ou depois da 3ª tentativa. */
+const ESQ_TENTATIVAS=[{n:1,dias:7},{n:2,dias:30},{n:3,dias:90}];
+function ehDiag(l){return l.origem==="Diagnóstico"||/^diagn[oó]stico$/i.test(String(l.site?.canal||""))}
+function diasDesdeDiag(l){const iso=quandoEntrou(l);const d=new Date(String(iso).length<=10?iso+"T12:00:00":iso);if(isNaN(d))return null;return Math.floor((Date.now()-d.getTime())/864e5)}
+function objetivoDiag(l){const o=String(l.site?.objetivo||"").trim();return o&&!/^outro$/i.test(o)?o.charAt(0).toLowerCase()+o.slice(1):""}
+function msgEsquentar(l,n){const nome=primeiroNome(l.nome);
+  if(n===1)return `Oi, ${nome}, tudo bem? Aqui é a Kariny.\nVi que você fez o diagnóstico financeiro no meu site. Conseguiu olhar o resultado?\nSe quiser, posso te explicar os números numa conversa online e gratuita. Faz sentido para você?`;
+  if(n===2){const o=objetivoDiag(l);
+    return `Oi, ${nome}, tudo bem?\n${o?`Lembrei de você porque, no diagnóstico, um dos seus objetivos era ${o}. Muita gente para nessa parte por não saber por onde começar.`:"Lembrei de você e do seu diagnóstico. Muita gente para depois de ver os números por não saber por onde começar."}\nSe quiser, a gente monta junto um caminho possível. Posso te mandar uns horários?`}
+  return `Oi, ${nome}, tudo bem?\nPassando só para deixar o convite em aberto: se em algum momento você quiser organizar o dinheiro com um plano para a sua realidade, é só me chamar.`}
+function filaEsquentar(){const hoje=[],depois=[],vencidos=[];
+  (S.leads||[]).filter(ehDiag).forEach(l=>{const dias=diasDesdeDiag(l);if(dias===null)return;
+    if(dias>=365&&l.etapa!=="fechou"){vencidos.push({l,dias});return}
+    if(l.etapa!=="novo"||l.esquentar?.parou)return;
+    const feitas=(l.esquentar?.envios||[]).length;if(feitas>=3)return;
+    const t=ESQ_TENTATIVAS[feitas];
+    if(dias>=t.dias)hoje.push({l,t,dias});else depois.push({l,t,dias,falta:t.dias-dias})});
+  hoje.sort((a,b)=>b.dias-a.dias);depois.sort((a,b)=>a.falta-b.falta);
+  return {hoje,depois,vencidos}}
+async function esqEnviei(id,n){const l=S.leads.find(x=>x.id===id);if(!l)return;
+  const envios=[...(l.esquentar?.envios||[]),{n,em:hojeISO()}];
+  const prox=ESQ_TENTATIVAS[envios.length];
+  const patch={esquentar:{...(l.esquentar||{}),envios},proxPasso:prox?`Esquentar: tentativa ${prox.n}`:"Fim da lista de esquentar",proxData:prox?addDias(diaDoDiag(l),prox.dias):""};
+  await salvar("leads",id,patch);Object.assign(l,patch);toast(`Tentativa ${n} registrada.`);render()}
+async function esqParar(id){const l=S.leads.find(x=>x.id===id);if(!l)return;
+  if(!confirm(`${primeiroNome(l.nome)} sai da lista de esquentar e não recebe mais essas mensagens. Confirma?`))return;
+  const patch={esquentar:{...(l.esquentar||{}),parou:hojeISO()},proxPasso:"Pediu para não receber mais mensagens",proxData:""};
+  await salvar("leads",id,patch);Object.assign(l,patch);toast("Fora da lista de esquentar.");render()}
+function diaDoDiag(l){return String(quandoEntrou(l)).slice(0,10)||hojeISO()}
+function linkEsquentar(l,n){const d=digits(l.telefone).replace(/^55/,"");return d?`https://api.whatsapp.com/send?phone=55${d}&text=${encodeURIComponent(msgEsquentar(l,n))}`:""}
+function esqAbrirWhats(id,n){const l=S.leads.find(x=>x.id===id);const h=l&&linkEsquentar(l,n);if(!h){toast("Essa pessoa está sem WhatsApp na ficha.");return}window.open(h,"_blank","noopener")}
+function esqCopiar(id,n,btn){const l=S.leads.find(x=>x.id===id);if(!l)return;copiar(msgEsquentar(l,n),btn?.closest("li")?.querySelector("textarea"))}
+function painelEsquentar(){const {hoje,depois,vencidos}=filaEsquentar();if(!hoje.length&&!depois.length&&!vencidos.length)return "";
+  const item=({l,t,dias})=>`<li><div class="eq-top"><div class="le-q"><b>${esc(l.nome)}</b><span class="small muted">diagnóstico há ${dias} ${dias===1?"dia":"dias"} · tentativa ${t.n} de 3 (${t.dias} dias)${l.site?.objetivo?" · "+esc(l.site.objetivo):""}</span></div>
+    <button class="btn sm" onclick="abrirLead('${l.id}')">Ver ficha</button></div>
+    <textarea class="eq-txt" readonly rows="4">${esc(msgEsquentar(l,t.n))}</textarea>
+    <div class="row eq-bt"><button class="btn primary sm" onclick="esqCopiar('${l.id}',${t.n},this)">Copiar texto</button><button class="btn sm" onclick="esqAbrirWhats('${l.id}',${t.n})">Abrir no WhatsApp</button><button class="btn sm" onclick="esqEnviei('${l.id}',${t.n})">Enviei</button><button class="btn ghost sm" onclick="esqParar('${l.id}')">Pediu para parar</button></div></li>`;
+  return `<section class="panel le-painel eq-painel"><div class="le-h"><h3>🔥 Esquentar diagnósticos</h3><p class="small muted" style="margin:2px 0 0">Quem fez o diagnóstico no site e ainda não marcou conversa. Você copia o texto e manda se quiser, uma por vez. Marque <b>Enviei</b> para a próxima tentativa aparecer no dia certo.</p></div>
+  ${hoje.length?`<ul class="le-lista">${hoje.map(item).join("")}</ul>`:`<p class="small muted" style="margin:10px 0 0">Ninguém no dia de receber mensagem hoje.</p>`}
+  ${depois.length?`<details class="eq-prox"><summary class="small">Próximas (${depois.length})</summary><ul class="small">${depois.slice(0,30).map(({l,t,falta})=>`<li><a href="#" onclick="abrirLead('${l.id}');return false">${esc(l.nome)}</a>: tentativa ${t.n} em ${falta} ${falta===1?"dia":"dias"}</li>`).join("")}</ul></details>`:""}
+  ${vencidos.length?`<div class="banner warn small" style="margin-top:10px">⚠️ <b>${vencidos.length}</b> ${vencidos.length===1?"diagnóstico passou":"diagnósticos passaram"} de 12 meses sem fechar. Pela política de privacidade, apague a ficha: ${vencidos.map(({l})=>`<a href="#" onclick="abrirLead('${l.id}');return false">${esc(l.nome)}</a>`).join(", ")}.</div>`:""}
+  </section>`}
+const _vendasDiag=VIEWS_EXTRA.vendas;
+VIEWS_EXTRA.vendas=function(){const h=_vendasDiag();return h.replace('<div class="tiles">',painelEsquentar()+'<div class="tiles">')};
 render();
 </script>
 
