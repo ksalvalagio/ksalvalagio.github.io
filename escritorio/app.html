@@ -173,7 +173,7 @@ input[type=checkbox]{accent-color:var(--link)!important}
 <meta name="robots" content="noindex, nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <script>window.__ponte=new Promise(function(r){window.__ponteOk=r});window.claude={use:function(n){return window.__ponte.then(function(api){return api(n)})}};</script>
-<script type="module" src="/escritorio/ponte.js?v=202612101550"></script>
+<script type="module" src="/escritorio/ponte.js?v=202612152327"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
@@ -2827,13 +2827,20 @@ msgPorTipo=function(tipo,c){if(tipo!=="avaliacao")return _msgPorTipoOrig(tipo,c)
 
 /* Mensagem do plano de ação: avisa que o plano também está na Área do cliente (com o passo a passo no 1º plano) */
 const _msgPlanoOrig=msgPlano;
-msgPlano=function(c,p){const t=_msgPlanoOrig(c,p);const temItens=(p.itens||[]).some(i=>String(i.t||"").trim());if(!temItens)return t;
+msgPlano=function(c,p){const nome=primeiroNome(c.nome);
+  const corpo=msgPlanoCorpo(c,p)
+    .replace(`Oi, ${nome}! Obrigada pela nossa reunião de hoje 😊`,`${nome}, aqui fica o resumo da nossa reunião e o seu plano até o próximo encontro 👇`)
+    .replace("*O que fizemos hoje:*","*O que fizemos nesta reunião:*");
+  return linhaFixadaPlano(p)+"\n\n"+corpo};
+/* 15/12/2026: a mensagem do plano fica fixada no grupo da cliente e começa com "📌 REUNIÃO dd/mm · Tema" */
+function linhaFixadaPlano(p){const d=String(p.data||hojeISO()).slice(0,10).split("-");return `📌 REUNIÃO ${d[2]}/${d[1]}${p.tema?" · "+p.tema:""}`}
+function msgPlanoCorpo(c,p){const t=_msgPlanoOrig(c,p);const temItens=(p.itens||[]).some(i=>String(i.t||"").trim());if(!temItens)return t;
   const primeiro=(c.planos||[]).length<=1||Number(p.n)===1;const email=String(c.email||"").trim().toLowerCase();
   const area=primeiro
     ?`*Seu plano também fica na sua Área do cliente:* ${AREA_CLIENTE}\n${email?`Para entrar, use o e-mail *${email}*: chega um link de acesso na hora, sem senha. `:""}Lá você vê as sugestões e pode marcar cada uma conforme for colocando em prática. Se preferir, também pode me contar por aqui mesmo, do jeito que for mais fácil para você.`
     :`Ele também está na sua Área do cliente (${AREA_CLIENTE}), para você ir marcando o que já fez. Ou, se preferir, me conta por aqui. 😉`;
   const fim="Qualquer dúvida, é só me chamar por aqui. Vai no seu ritmo! 💙";
-  return t.includes(fim)?t.replace(fim,area+"\n\n"+fim):t+"\n\n"+area};
+  return t.includes(fim)?t.replace(fim,area+"\n\n"+fim):t+"\n\n"+area}
 
 /* ---------- Ajustes: backup, agendamento ---------- */
 const _ajustesOrig=vAjustes;
