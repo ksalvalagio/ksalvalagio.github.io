@@ -282,7 +282,7 @@
       <!-- 5. Objetivos -->
       <div class="etapa" data-etapa="5">
         <h2>Seus objetivos</h2>
-        <p class="sub">O que você quer conquistar? Coloque o valor e em quantos meses. A conta mostra quanto guardar por mês, já descontando o que você tem guardado.</p>
+        <p class="sub">O que você quer conquistar? Coloque o valor e em quantos meses. A conta mostra quanto guardar por mês para chegar lá.</p>
         <div id="objetivos"></div>
         <button type="button" class="mais" id="add-obj">+ Adicionar objetivo</button>
         <div style="margin-top:18px"></div><div class="field"><label for="recorrente">Você investe de forma recorrente?</label><select id="recorrente" name="recorrente"><option value="">Escolha uma opção</option><option value="Sim, todo mês">Sim, todo mês</option><option value="Às vezes">Às vezes</option><option value="Não">Não</option></select></div><div class="field"><label for="preocupacao">Quanto você se preocupa com proteção (saúde, seguro, imprevistos)?</label><select id="preocupacao" name="preocupacao"><option value="">Escolha uma opção</option><option value="Pouco">Pouco</option><option value="Mais ou menos">Mais ou menos</option><option value="Muito">Muito</option></select></div>
@@ -399,7 +399,7 @@
     atualizaAportes();
   }
   function atualizaAportes(){
-    var calc = calculaObjetivos(guardadoTotal());
+    var calc = calculaObjetivos();
     calc.lista.forEach(function(c){
       var el = boxObj.querySelector('[data-aporte="' + c.i + '"]'); if(!el) return;
       if(!c.valor || !c.prazo){ el.innerHTML = '<span class="dica">Preencha o valor e o prazo para ver quanto guardar por mês.</span>'; return; }
@@ -471,21 +471,15 @@
   }
 
   /* ---------- contas ---------- */
-  function guardadoTotal(){ return num(form.liquidez.value) + num(form.b_fundos.value) + num(form.b_acoes.value) + num(form.b_cripto.value); }
   function aporteMensal(valor, prazo, jaTem){
     var f = Math.pow(1 + TAXA, prazo);
     var falta = valor - jaTem * f; if(falta <= 0) return 0;
     return falta * TAXA / (f - 1);
   }
-  // o que já está guardado vai primeiro para o objetivo de prazo mais curto
-  function calculaObjetivos(guardado){
+  // decisão de 16/12/2026: não abate o que a pessoa já tem guardado (aporte cheio)
+  function calculaObjetivos(){
     var lista = objetivos.map(function(o,i){ return { i:i, tipo:o.tipo === "Outro" ? (String(o.outro||"").trim() || "Outro") : o.tipo, valor:num(o.valor), prazo:Math.min(600, num(o.prazo)), usado:0, aporte:0 }; });
-    var resto = guardado;
-    lista.slice().filter(function(c){ return c.valor && c.prazo; }).sort(function(a,b){ return a.prazo - b.prazo; }).forEach(function(c){
-      var precisa = c.valor / Math.pow(1 + TAXA, c.prazo); // quanto, guardado hoje, já chega no valor
-      c.usado = Math.min(resto, precisa); resto -= c.usado;
-      c.aporte = aporteMensal(c.valor, c.prazo, c.usado);
-    });
+    lista.filter(function(c){ return c.valor && c.prazo; }).forEach(function(c){ c.aporte = aporteMensal(c.valor, c.prazo, 0); });
     var validos = lista.filter(function(c){ return c.valor && c.prazo && c.tipo; });
     return { lista:lista, validos:validos, total:validos.reduce(function(s,c){ return s + c.aporte; }, 0) };
   }
@@ -514,7 +508,7 @@
     var reservaMeses, reservaFonte;
     if(liquidez > 0 && desp > 0){ reservaMeses = liquidez / desp; reservaFonte = "calculada"; }
     else { reservaMeses = ({ "Não tenho reserva":0, "Menos de 3 meses":1.5, "De 3 a 6 meses":4.5, "Mais de 6 meses":6 })[faixaR] || 0; reservaFonte = "faixa"; }
-    var obj = calculaObjetivos(liquidez + aplic);
+    var obj = calculaObjetivos();
     var cats = CATS.map(function(c){ return { nome:c[1], valor:num(d[c[0]]) }; }).filter(function(c){ return c.valor > 0; }).sort(function(a,b){ return b.valor - a.valor; });
 
     // pilares (0 a 20 cada)
@@ -663,7 +657,7 @@
     }
 
     if(R.obj.validos.length){
-      h += '<div class="bloco"><h3>Seus objetivos</h3><span class="dica">Quanto guardar por mês, com rendimento de referência de 0,5% ao mês e já descontando o que você tem guardado.</span><div class="tab-wrap"><table class="tab"><thead><tr><th>Objetivo</th><th>Valor</th><th>Prazo</th><th>Por mês</th></tr></thead><tbody>';
+      h += '<div class="bloco"><h3>Seus objetivos</h3><span class="dica">Quanto guardar por mês, com rendimento de referência de 0,5% ao mês.</span><div class="tab-wrap"><table class="tab"><thead><tr><th>Objetivo</th><th>Valor</th><th>Prazo</th><th>Por mês</th></tr></thead><tbody>';
       R.obj.validos.forEach(function(c){ h += '<tr><td>' + esc(c.tipo) + (c.usado > 0 ? '<br><span class="dica">usa ' + brl(c.usado) + ' já guardados</span>' : '') + '</td><td>' + brl(c.valor) + '</td><td>' + c.prazo + ' meses</td><td><b>' + (c.aporte > 0 ? brl(c.aporte, true) : "Já coberto") + '</b></td></tr>'; });
       h += '</tbody></table></div><p class="dica" style="margin-top:8px">Total por mês: <b>' + brl(R.obj.total, true) + '</b> · Sobra de hoje: <b>' + brl(R.sobra) + '</b></p></div>';
     }
@@ -871,7 +865,7 @@
 
       // objetivos
       if(R.obj.validos.length){
-        titulo("Seus objetivos", "Quanto guardar por mês, com rendimento de referência de 0,5% ao mês e já descontando o que você tem guardado.");
+        titulo("Seus objetivos", "Quanto guardar por mês, com rendimento de referência de 0,5% ao mês.");
         var col = [M, M + 72, M + 108, W - M];
         cabe(8);
         fonte("medio", 8); cor(C.cinza);

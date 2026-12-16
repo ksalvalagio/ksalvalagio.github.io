@@ -173,7 +173,7 @@ input[type=checkbox]{accent-color:var(--link)!important}
 <meta name="robots" content="noindex, nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <script>window.__ponte=new Promise(function(r){window.__ponteOk=r});window.claude={use:function(n){return window.__ponte.then(function(api){return api(n)})}};</script>
-<script type="module" src="/escritorio/ponte.js?v=202612161413"></script>
+<script type="module" src="/escritorio/ponte.js?v=202612161635"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
@@ -633,50 +633,7 @@ async function buscarPlanos(cid){
   if(n){c.planos=planos;await salvar("clientes",cid,{planos})}
   return n;
 }
-/* ============ CANVA ============ */
-const CANVA="Canva";
-const CANVA_MODELO="DAHX_1d1Q6Y"; // Plano de Ação - MODELO KAGIO
-const CANVA_CLIENTES="FAHX_3k2CHg"; // plano de acao › Clientes
-async function cv(tool,input){const r=await mcp.callTool(CANVA,tool,{...input,user_intent:"Painel Kagio: plano de ação da cliente"});return r.payload}
-function msgErroCanva(err){const c=err?.code;
-  if(c==="needs_reauth")return "A conexão com o Canva expirou. Saia e entre de novo no escritório.";
-  if(c==="server_not_connected"||c==="selection_required")return "O Canva não está conectado. A ponte do escritório ainda não está configurada.";
-  if(c==="not_in_manifest"||c==="approval_required")return "O painel precisa da sua permissão para usar o Canva. Clique de novo para liberar.";
-  if(c==="tool_error")return "O Canva recusou o pedido: "+(err.message||"");
-  return "Não consegui falar com o Canva agora ("+(c||err?.message||"erro")+"). Tente de novo em instantes.";}
 function faseNum(p){return {fase1:1,fase2:2,fase3:3}[p.etapa||"fase1"]||1}
-function subtituloCanva(p){const f=faseNum(p);return `FASE ${f}  ·  REUNIÃO ${p.reuniao||p.n}  ·  ${String(p.tema||"").toUpperCase()}`.replace(/  ·  $/,"")}
-function tituloCanva(c,p){return `Plano de Ação · Fase ${faseNum(p)} Reunião ${p.reuniao||p.n}${p.tema?` (${p.tema})`:""} - ${String(c.nome).trim().toUpperCase()}`}
-function txt(el){return (el?.textRegions||[]).map(r=>r.characters).join("")}
-async function criarNoCanva(c,p,say){
-  const itens=p.itens.filter(i=>i.t.trim());if(!itens.length)throw {message:"adicione pelo menos uma sugestão antes"};
-  if(!c.canvaPasta){say("Criando a pasta da cliente no Canva…");
-    const f=await cv("create-folder",{name:String(c.nome).trim().toUpperCase(),parent_folder_id:CANVA_CLIENTES});
-    const fid=f?.folder?.id||f?.id;if(fid){c.canvaPasta=fid;await salvar("clientes",c.id,{canvaPasta:fid})}}
-  say("Duplicando o modelo…");
-  const cp=await cv("copy-design",{design_id:CANVA_MODELO});
-  const d=cp?.design||cp;if(!d?.id)throw {message:"o Canva não devolveu a cópia"};
-  say("Preenchendo o plano…");
-  const rd=await cv("read-design",{design_id:d.id,open_transaction:true,filter:{fields:["design_content"]}});
-  const tid=rd?.transaction?.transaction_id;const els=rd?.design_content?.pages?.[0]?.elements||[];
-  if(!tid)throw {message:"não consegui abrir a cópia para edição"};
-  const textos=els.filter(e=>e.type==="text");
-  const loc=(fn,padrao)=>(textos.find(fn)?.locator_id)||padrao;
-  const lCli=loc(e=>/^Cliente:/i.test(txt(e)),"PB8XZFXvyBZcswwP-LB23VsVRmNLv0N2Z");
-  const lSub=loc(e=>/FASE/i.test(txt(e))&&!/PLANO/i.test(txt(e)),"PB8XZFXvyBZcswwP-LBQq3yDTbQTMLY5b");
-  const lLis=loc(e=>e.textRegions?.[0]?.formatting?.listMarker==="decimal"||/Sugestão 1/.test(txt(e)),"PB8XZFXvyBZcswwP-LBfM4s7QYmVVZ5QY");
-  try{
-    await cv("edit-design",{transaction_id:tid,page_index:1,finalize:"keep_open",operations:[
-      {type:"update_title",title:tituloCanva(c,p)},
-      {type:"replace_text",locator_id:lCli,text:`Cliente: ${c.nome}\nData: ${fmtData(p.data)}`},
-      {type:"replace_text",locator_id:lSub,text:subtituloCanva(p)},
-      {type:"replace_text",locator_id:lLis,text:itens.map(i=>i.t.trim()).join("\n")}]});
-    await cv("edit-design",{transaction_id:tid,finalize:"commit"});
-  }catch(err){try{await cv("edit-design",{transaction_id:tid,finalize:"cancel"})}catch(e){}throw err}
-  if(c.canvaPasta){try{await cv("move-item-to-folder",{item_id:d.id,to_folder_id:c.canvaPasta})}catch(e){console.error(e)}}
-  p.canvaId=d.id;p.canvaUrl=d.urls?.edit_url||`https://www.canva.com/design/${d.id}/edit`;
-  return p;
-}
 const ativRodando=new Set();
 async function ativarCliente(cid,status){
   const say=t=>{if(status)status.textContent=t};
@@ -1012,11 +969,6 @@ function abrirPlano(cid,idx,ctx){
   d.querySelector("#pl_add").addEventListener("click",add);
   d.querySelector("#pl_novo").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();add()}});
   d.querySelector("#pl_copy").addEventListener("click",()=>{prev();copiar(msgPlano(c,p))});
-  d.querySelector("#pl_canva")?.addEventListener("click",async e=>{const st=d.querySelector("#pl_cvst");const say=t=>st.textContent=t;
-    if(!mcp){say("Recarregue o escritório e tente de novo.");return}
-    e.target.disabled=true;ler();if(novo&&!planos.includes(p))planos.push(p);
-    try{await criarNoCanva(c,p,say);c.planos=planos;await salvar("clientes",c.id,{planos});d.close();abrirPlano(c.id,planos.indexOf(p));toast("Plano criado no Canva")}
-    catch(err){console.error(err);say(err?.code?msgErroCanva(err):"Não deu certo: "+(err?.message||err))}finally{e.target.disabled=false}});
   d.querySelector("#pl_pdf")?.addEventListener("click",async e=>{const box=d.querySelector("#pl_pdfbox");e.target.disabled=true;box.innerHTML=`<p class="small muted" style="margin:0">Buscando PDFs na pasta…</p>`;
     try{const fs=await pdfsDaPasta(c);
       if(!fs.length){box.innerHTML=`<p class="small muted" style="margin:0">Nenhum PDF em 02 - PLANOS DE AÇÃO ainda.</p>`;return}
