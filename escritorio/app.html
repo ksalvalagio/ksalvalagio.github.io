@@ -173,7 +173,7 @@ input[type=checkbox]{accent-color:var(--link)!important}
 <meta name="robots" content="noindex, nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <script>window.__ponte=new Promise(function(r){window.__ponteOk=r});window.claude={use:function(n){return window.__ponte.then(function(api){return api(n)})}};</script>
-<script type="module" src="/escritorio/ponte.js?v=202612152327"></script>
+<script type="module" src="/escritorio/ponte.js?v=202612161413"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
@@ -437,7 +437,7 @@ const PAUTAS={
 const CFG_PADRAO={
   ctNome:"",ctDoc:"",ctEndereco:"",ctEmail:"",ctTel:"",cidade:"Sorriso/MT",foro:"Sorriso/MT",
   v1:550,v2:470,v3:390,pj1:"",pj2:"",pj3:"",cb1:850,cb2:730,cb3:600,custoAcesso:59.9,diaPag:"10",forma:"Pix",aliquota:6,duracao:90,
-  linkDiagnostico:"https://meuplanejador.com/p/kariny/diagnostico",
+  linkDiagnostico:"https://ksalvalagio.com.br/diagnostico",
   linkDrive:"",linkNotion:"",linkAutentique:"https://painel.autentique.com.br",
   msg:MSG_PADRAO,ctPix:"",msgCobranca:MSG_COBRANCA,msgLembrete:MSG_LEMBRETE
 };
@@ -3027,6 +3027,47 @@ function painelEsquentar(){const {hoje,depois,vencidos}=filaEsquentar();if(!hoje
 const _vendasDiag=VIEWS_EXTRA.vendas;
 VIEWS_EXTRA.vendas=function(){const h=_vendasDiag();return h.replace('<div class="tiles">',painelEsquentar()+'<div class="tiles">')};
 render();
+</script>
+
+<script>
+/* ---------- 1ª mensagem ao lead, personalizada pelo formulário do site (16/12/2026) ----------
+   Usa o que a pessoa respondeu: desafio, objetivo, para quem, urgência, horário e cidade (fuso).
+   Quem fez o /diagnostico: cita a faixa e o objetivo, nunca valores nem a nota.
+   O botão NÃO enxerga a agenda, então nunca sugere horário (decisão da Kariny, 16/12/2026):
+   - já marcou pela agenda online (etapa diagnostico) -> só confirma, sem horário;
+   - disse um período -> deixa (DIA E HORÁRIO) entre parênteses para a Kariny preencher olhando a agenda;
+   - não disse -> pergunta o período e se há horário que não dá; oferece a agenda online, se houver.
+   Conversa de diagnóstico: em torno de 45 minutos (texto da Kariny, 16/12/2026). Fuso: lead de MT recebe só o horário; de fora, "(horário de Brasília)" (a agenda dela mostra os dois fusos). O texto só abre no WhatsApp: a Kariny confere e manda. */
+(function(){
+  const DESAFIO={"Falta de controle financeiro":"o que mais pesa é a falta de controle financeiro","Dívidas acumuladas":"o que mais pesa são as dívidas acumuladas","Não saber investir":"o que mais pesa é não saber investir","Falta de planejamento":"o que mais pesa é a falta de planejamento","Renda insuficiente":"o que mais pesa é a renda que não tem dado conta"};
+  const OBJETIVO={"Organizar as finanças":"organizar as finanças","Investir melhor":"investir melhor","Sair das dívidas":"sair das dívidas","Planejar a aposentadoria":"planejar a aposentadoria","Planejamento familiar":"fazer um planejamento familiar"};
+  const FAIXAS=["Hora de arrumar a casa","No limite","Base firme"];
+  const ehMT=c=>/\bMT\b|mato grosso|sorriso|cuiab|sinop|lucas do rio verde|rondon[oó]polis|v[aá]rzea grande|primavera do leste|tangar[aá]|nova mutum|campo verde|alta floresta|barra do gar[cç]as/i.test(String(c||""));
+  function faixaDiag(l){const t=JSON.stringify(l||{});return FAIXAS.find(f=>t.includes(f))||""}
+  msgWhatsLead=function(l){
+    const s=l?.site||{},nome=primeiroNome(l?.nome)||"tudo bem";
+    const diag=(typeof ehDiag==="function"&&ehDiag(l)),faixa=diag?faixaDiag(l):"";
+    const desafio=DESAFIO[s.desafio]||"",objetivo=OBJETIVO[s.objetivo]||(diag&&typeof objetivoDiag==="function"?objetivoDiag(l):"");
+    const p=[`Oi, ${nome}! Aqui é a Kariny, da Kagio Mentoria Financeira 😊`];
+    let ctx=diag?"Vi que você fez o diagnóstico financeiro no meu site"+(faixa?` e o seu resultado ficou em “${faixa}”.`:"."):"Recebi seu contato pelo site.";
+    if(diag&&objetivo)ctx+=` Um dos seus objetivos é ${objetivo}.`;
+    else if(desafio&&objetivo)ctx+=` Você contou que hoje ${desafio} e que quer ${objetivo}.`;
+    else if(objetivo)ctx+=` Você contou que quer ${objetivo}.`;
+    else if(desafio)ctx+=` Você contou que hoje ${desafio}.`;
+    p.push(ctx);
+    let ganho="Na nossa conversa de diagnóstico (online, gratuita e sem compromisso, em torno de 45 minutos) a gente olha "+(diag?"junto o seu resultado":"junto os seus números")+" e você sai com um caminho claro do que fazer primeiro.";
+    if(/empresa/i.test(s.para||""))ganho+=" E a gente já olha também como separar o que é seu e o que é da empresa.";
+    p.push(ganho);
+    const PER={"Manhã":"de manhã","Tarde":"à tarde","Noite":"no fim do dia"}[s.horario];
+    if(l?.etapa==="diagnostico"||l?.agendamentoId)p.push("Vi que você já marcou o seu horário na minha agenda. Qualquer coisa antes disso, é só me chamar por aqui!");
+    else if(PER){const tz=ehMT(s.cidade)?"":" (horário de Brasília)";
+      p.push(`Como você preferiu ${PER}, tenho estes horários: (DIA E HORÁRIO 1) ou (DIA E HORÁRIO 2)${tz}. Algum desses fica bom pra você?`)}
+    else{let q="Qual período fica melhor pra você: manhã, tarde ou fim de tarde/noitinha? E tem algum dia ou horário que não dá, por causa do trabalho, por exemplo?";
+      const link=S.cfg?.linkAgendamento;if(/^https:\/\//.test(link||""))q+=`\n\nSe preferir, você escolhe direto o dia e o horário aqui: ${link}`;
+      p.push(q)}
+    return p.join("\n\n");
+  };
+})();
 </script>
 
 </body></html>
